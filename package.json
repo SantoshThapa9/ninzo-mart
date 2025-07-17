@@ -34,6 +34,8 @@
     "sweetalert2": "^11.4.8"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3"
+    "@eslint/eslintrc": "^3",
+    "case-sensitive-paths-webpack-plugin": "^2.4.0",
+    "eslint": "^9.31.0"
   }
 }
