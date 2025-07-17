@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./Navigation.module.scss";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleTheme } from "../../store/themeSlice";
+import { toggleTheme } from "@/store/themeSlice";
 import { RxCross2, RxHamburgerMenu } from "react-icons/rx";
 import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
