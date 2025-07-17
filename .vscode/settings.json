@@ -1,0 +1,5 @@
+{
+  "editor.inlineSuggest.enabled": true,
+  "cursor.inlineSuggestions.enabled": true,
+  "editor.suggest.showInlineSuggestions": true
+}

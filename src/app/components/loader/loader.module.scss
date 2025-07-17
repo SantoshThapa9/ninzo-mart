@@ -1,0 +1,19 @@
+.loadingCtn {
+  height: 80svh;
+  display: grid;
+  place-items: center;
+
+  img {
+    animation: floatY 3s ease-in-out infinite;
+  }
+
+  @keyframes floatY {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+}

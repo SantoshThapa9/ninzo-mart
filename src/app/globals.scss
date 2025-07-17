@@ -1,27 +1,23 @@
-:root {
-  --text-color: #ffffff;
-  --text-color2: #e0f7ff;
-  --background-color: #0a0a12;
-  --background-color2: #121826;
-  --code-nav: rgb(20, 30, 40);
-  --hover-background: #243b55;
-  --border-color: 1px solid rgba(81, 129, 165, 0.2);
-  --accent-color: #00d6c4;
-  --accent-color2: #00e9c2;
-  --box-shadow: 0 2px 10px rgba(0, 191, 255, 0.3);
-}
-
 .light {
   --text-color: #111;
   --text-color2: #222;
   --background-color: #ffffff;
   --background-color2: #f0fbff;
-  --code-nav: #ffffff;
-  --hover-background: #cceeff;
-  --border-color: 1px solid rgba(0, 174, 255, 0.15);
-  --accent-color: #00ebd7;
-  --accent-color2: #00aaaa;
-  --box-shadow: 0 2px 7px rgba(0, 174, 255, 0.4);
+  --text-bg: rgba(230, 230, 230, 0.74);
+  --border-color: rgba(172, 199, 211, 0.486);
+  --accent-color: #00ccbb;
+  --accent-color2: #009edd;
+}
+
+.dark {
+  --text-color: #ffffff;
+  --text-color2: #c8d3d6;
+  --background-color: #151518;
+  --background-color2: #1f2127;
+  --text-bg: rgba(59, 59, 59, 0.74);
+  --border-color: rgba(89, 93, 97, 0.678);
+  --accent-color2: #00ebd8;
+  --accent-color: #14bcff;
 }
 
 * {
@@ -36,6 +32,7 @@ body {
   background-color: var(--background-color);
   color: var(--text-color);
   overflow-x: hidden;
+  font-family: var(--font-roboto);
 }
 
 a {
@@ -45,35 +42,20 @@ a {
 
 ::-webkit-scrollbar {
   width: 13px;
+
   @media (max-width: 480px) {
     display: none;
   }
 }
+::-webkit-scrollbar-thumb {
+  background: grey;
+  border-radius: 10px;
+  border: 3px solid var(--background-color2);
+  &:hover {
+    background: rgb(165, 165, 165);
+  }
+}
 
 ::-webkit-scrollbar-track {
-  background-color: rgba(128, 128, 128, 0.534);
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: rgba(128, 128, 128, 0.534);
-  border-radius: 20px;
-  border: 3px solid transparent;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(151, 151, 151, 0.534);
-}
-
-::-webkit-scrollbar-button:single-button:vertical:decrement,
-::-webkit-scrollbar-button:single-button:vertical:increment {
-  background-size: 15px 15px;
-  background-position: center;
-}
-
-::-webkit-scrollbar-button:single-button:vertical:decrement {
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="goldenrod" fill-opacity="0.6" d="M7 14l5-5 5 5z"/></svg>');
-}
-
-::-webkit-scrollbar-button:single-button:vertical:increment {
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="goldenrod" fill-opacity="0.6" d="M7 10l5 5 5-5z"/></svg>');
+  background-color: var(--background-color2);
 }

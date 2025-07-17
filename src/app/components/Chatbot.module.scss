@@ -1,0 +1,121 @@
+.chatBtn {
+  background-color: var(--accent-color);
+  border: 1px solid rgb(255, 255, 255);
+  border-radius: 50%;
+  color: rgb(255, 255, 255);
+  cursor: pointer;
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  height: clamp(40px, 5vw, 50px);
+  width: clamp(40px, 5vw, 50px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1rem;
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.chatBox {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999;
+  width: 90dvw;
+  max-width: 600px;
+  max-height: 500px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+
+  .closeButton {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #999;
+    padding: 10px;
+    align-self: flex-end;
+    cursor: pointer;
+
+    &:hover {
+      color: #333;
+    }
+  }
+
+  .history {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+
+    .message {
+      margin-bottom: 12px;
+      color: black;
+      span {
+        display: inline-block;
+        padding: 10px 14px;
+        border-radius: 16px;
+        max-width: 80%;
+        word-wrap: break-word;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      &:nth-child(odd) span {
+        background: #e0f0ff;
+        align-self: flex-start;
+      }
+
+      &:nth-child(even) span {
+        background: #d1ffd6;
+        align-self: flex-end;
+      }
+    }
+  }
+
+  .prompts {
+    font-size: 13px;
+    padding-top: 10px;
+    button {
+      background: #eef1f5;
+      border: none;
+      border-radius: 20px;
+      margin-left: 1rem;
+      margin-top: 0.5rem;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+  }
+  .inputArea {
+    display: flex;
+    padding: 12px;
+    gap: 10px;
+    .textInput {
+      flex: 1;
+      padding-left: 10px;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      outline: none;
+    }
+    button {
+      font-size: clamp(14px, 3vw, 19px);
+      padding-left: 3px;
+      height: clamp(30px, 5vw, 40px);
+      width: clamp(30px, 5vw, 40px);
+      color: rgb(51, 51, 51);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--accent-color);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+  }
+}

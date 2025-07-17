@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { nanoid } from "nanoid";
 
 const productsFilePath = path.join(process.cwd(), "data", "products.json");
 
@@ -18,9 +19,7 @@ const readProducts = () => {
       const data = fs.readFileSync(productsFilePath, "utf8");
       return JSON.parse(data);
     }
-  } catch (error) {
-    console.error("Error reading products:", error);
-  }
+  } catch {}
   return [];
 };
 
@@ -28,15 +27,29 @@ const writeProducts = (products) => {
   try {
     ensureDataDirectory();
     fs.writeFileSync(productsFilePath, JSON.stringify(products, null, 2));
-  } catch (error) {
-    console.error("Error writing products:", error);
-  }
+  } catch {}
 };
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const url = new URL(request.url);
+    const pageParam = url.searchParams.get("page");
+    const limitParam = url.searchParams.get("limit");
+
     const products = readProducts();
-    return NextResponse.json(products);
+
+    if (!pageParam && !limitParam) {
+      return NextResponse.json(products);
+    }
+
+    const page = parseInt(pageParam) || 1;
+    const limit = parseInt(limitParam) || 6;
+
+    const startIndex = (page - 1) * limit;
+    const endIndex = page * limit;
+    const paginatedProducts = products.slice(startIndex, endIndex);
+
+    return NextResponse.json(paginatedProducts);
   } catch (error) {
     return NextResponse.json(
       { error: "Failed to fetch products" },
@@ -48,11 +61,11 @@ export async function GET() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { name, price, imageUrl, description, category } = body;
+    const { name, price, imageUrl, description, category, collection } = body;
 
-    if (!name || !price || !imageUrl) {
+    if (!name || !price || !description) {
       return NextResponse.json(
-        { error: "Name, price, and imageUrl are required" },
+        { error: "Name, price, and description are required" },
         { status: 400 }
       );
     }
@@ -60,12 +73,13 @@ export async function POST(request) {
     const products = readProducts();
 
     const newProduct = {
-      id: Date.now().toString(),
+      id: nanoid(),
       name,
       price: parseFloat(price),
       imageUrl,
       description: description || "",
-      category: category || "General",
+      category: category || "Rings",
+      collection: collection || "Casual",
       createdAt: new Date().toISOString(),
     };
 

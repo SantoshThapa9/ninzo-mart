@@ -1,42 +1,27 @@
+"use client";
 import React from "react";
-import { FaFacebookF, FaInstagram } from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaEnvelope } from "react-icons/fa";
 import styles from "./footer.module.scss";
+import Button from "@/app/components/button/button";
 
 const Footer = () => (
   <footer className={styles.footer}>
     <section className={styles.subscribe}>
-      <h2>Subscribe To Newsletter</h2>
+      <h4>Subscribe To Newsletter</h4>
       <form onSubmit={(e) => e.preventDefault()}>
-        <label
-          htmlFor="email"
-          className={styles["email-label"]}
-          aria-label="Email"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="feather feather-mail"
-            viewBox="0 0 24 24"
-          >
-            <path d="M4 4h16c1.1 0 1.99.9 1.99 2L22 18c0 1.1-.89 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-            <polyline points="22,6 12,13 2,6" />
-          </svg>
-        </label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          placeholder="Your Email"
-          required
-          aria-required="true"
-        />
-        <button type="submit">Subscribe</button>
+        <div>
+          <FaEnvelope />
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="Your Email"
+            required
+            aria-required="true"
+          />
+        </div>
+
+        <Button type="submit">Subscribe</Button>
       </form>
     </section>
 
@@ -46,12 +31,17 @@ const Footer = () => (
         <span className={styles.gradientText}>in</span>
       </div>
       <address>
-        2nd floor, Rajhans House, opp. Nayara petrol pump, Varachha road, Surat{" "}
+        3rd Floor, Maple Plaza, opposite Zenith Mall, Downtown Street, Mumbai{" "}
         <br />
-        395006 <br />
-        Mon - Sat from 9:00 AM - 7:00 PM IST <br />
-        Email: <a href="mailto:contact1@geer.in">contact1@geer.in</a> <br />
-        Phone: <strong>+91 9773114418</strong>
+        400001 <br />
+        Mon - Sat from 10:00 AM - 6:00 PM IST <br />
+        Email: <a href="mailto:st8493510@gmail.com">st8493510@gmail.com</a>{" "}
+        <br />
+        Portfolio:{" "}
+        <a target="_blank" href="https://www.santoshthapa.xyz/">
+          www.santoshthapa.xyz
+        </a>{" "}
+        <br />
       </address>
       <div className={styles.social}>
         <a href="#!" aria-label="Facebook">
@@ -115,9 +105,9 @@ const Footer = () => (
     </div>
 
     <div className={styles.copyright}>
-      © 2025, <strong>Geer.</strong>
+      <span>{new Date().getFullYear()}</span>
+      <strong> Geer.</strong>
     </div>
   </footer>
 );
-
 export default Footer;

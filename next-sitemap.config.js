@@ -1,8 +1,8 @@
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
-  siteUrl: "https://yourdomain.com",
+  siteUrl: "https://geer.vercel.app",
   generateRobotsTxt: true,
   changefreq: "weekly",
-  priority: 0.7,
+  priority: 1,
   sitemapSize: 5000,
 };

@@ -4,25 +4,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./Navigation.module.scss";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleTheme } from "../../store/ReduxSlice";
+import { toggleTheme } from "../../store/themeSlice";
 import { RxCross2, RxHamburgerMenu } from "react-icons/rx";
 import dynamic from "next/dynamic";
-import { useState } from "react";
-const PiSunLight = dynamic(
-  () => import("react-icons/pi").then((mod) => mod.PiSunLight),
-  { ssr: false }
-);
-const PiMoonStarsLight = dynamic(
-  () => import("react-icons/pi").then((mod) => mod.PiMoonStarsLight),
-  { ssr: false }
-);
+import { useState, useEffect } from "react";
+import Swal from "sweetalert2";
 
+const PiSunLight = dynamic(() =>
+  import("react-icons/pi").then((mod) => mod.PiSunLight)
+);
+const PiMoonStarsLight = dynamic(() =>
+  import("react-icons/pi").then((mod) => mod.PiMoonStarsLight)
+);
 
 export default function Navigation() {
   const pathname = usePathname();
   const dispatch = useDispatch();
-  const theme = useSelector((state) => state.redux.theme);
+  const theme = useSelector((state) => state.theme.mode);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const cartItems = useSelector((state) => state.cart.items || []);
+  const itemCount = cartItems.reduce(
+    (sum, item) => sum + (item.quantity || 0),
+    0
+  );
 
   const navItems = [
     { href: "/", label: "Home", match: pathname === "/" },
@@ -31,15 +35,39 @@ export default function Navigation() {
       label: "Products",
       match: pathname.startsWith("/products"),
     },
+    {
+      href: "/cart",
+      label: "Cart",
+      match: pathname === "/cart",
+    },
+    { href: "/contact", label: "Contact", match: pathname === "/contact" },
     { href: "/admin", label: "Admin", match: pathname === "/admin" },
   ];
+  useEffect(() => {
+    if (pathname === "/admin" || pathname === "/contact") {
+      if (theme !== "light") {
+        dispatch(toggleTheme());
+      }
+    }
+  }, [pathname, theme, dispatch]);
 
+  const handleMui = () => {
+    if (pathname === "/admin" || pathname === "/contact") {
+      Swal.fire({
+        icon: "info",
+        title: "Theme Locked",
+        text: "You cannot change theme on the Form page.",
+      });
+    }
+  };
   return (
     <>
       <nav className={styles.nav}>
-        <div className={styles.offerBanner}>
-          10% OFF on Diamonds + 50% OFF on Making Charges.
-        </div>
+        {pathname === "/" && (
+          <div className={styles.offerBanner}>
+            10% OFF on Diamonds + 50% OFF on Making Charges.
+          </div>
+        )}
 
         <div className={styles.container}>
           <Link href="/" className={styles.logo}>
@@ -64,21 +92,27 @@ export default function Navigation() {
                   item.match ? styles.active : ""
                 }`}
               >
-                {item.label}
+                {item.label}{" "}
+                {item.label === "Cart" && (
+                  <span className={styles.cartCount}>{itemCount}</span>
+                )}
               </Link>
             ))}
 
             <button
-              onClick={() => dispatch(toggleTheme())}
+              onClick={() => {
+                handleMui();
+                dispatch(toggleTheme());
+              }}
               className={styles.themeToggle}
             >
               {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />}
-
               <span>Theme</span>
             </button>
           </div>
         </div>
       </nav>
+
       <div className={`${styles.sidebar} ${sidebarOpen ? styles.open : ""}`}>
         <button
           className={styles.closeButton}
@@ -95,15 +129,16 @@ export default function Navigation() {
             className={styles.sidebarLink}
             onClick={() => setSidebarOpen(false)}
           >
-            {item.label}
+            {item.label}{" "}
+            {item.label === "Cart" && (
+              <span className={styles.cartCount}>{itemCount}</span>
+            )}
           </Link>
         ))}
 
         <button
           className={styles.sidebarLink}
-          onClick={() => {
-            dispatch(toggleTheme());
-          }}
+          onClick={() => dispatch(toggleTheme())}
         >
           {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />} Theme
         </button>

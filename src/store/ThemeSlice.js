@@ -1,23 +1,46 @@
-"use client";
+import { createSlice } from "@reduxjs/toolkit";
 
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { toggleTheme } from "./ReduxSlice";
+const getInitialTheme = () => {
+  if (typeof window === "undefined") {
+    return "light";
+  }
 
-export default function ThemeSlice({ children }) {
-  const theme = useSelector((state) => state.redux.theme);
-  const dispatch = useDispatch();
+  const savedTheme = localStorage.getItem("theme");
+  if (savedTheme) return savedTheme;
 
-  useEffect(() => {
-    const localTheme = localStorage.getItem("theme");
-    if (localTheme) dispatch(toggleTheme(localTheme));
-  }, [dispatch]);
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+};
 
-  useEffect(() => {
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
+const initialState = {
+  mode: getInitialTheme(),
+};
 
-  return children;
-}
+const themeSlice = createSlice({
+  name: "theme",
+  initialState,
+  reducers: {
+    toggleTheme: (state) => {
+      state.mode = state.mode === "light" ? "dark" : "light";
+
+      if (typeof window !== "undefined") {
+        document.documentElement.classList.remove("light", "dark");
+        document.documentElement.classList.add(state.mode);
+        localStorage.setItem("theme", state.mode);
+      }
+    },
+    initializeTheme: (state) => {
+      const theme = getInitialTheme();
+      state.mode = theme;
+
+      if (typeof window !== "undefined") {
+        document.documentElement.classList.remove("light", "dark");
+        document.documentElement.classList.add(theme);
+      }
+    },
+  },
+});
+
+export const { toggleTheme, initializeTheme } = themeSlice.actions;
+export default themeSlice.reducer;

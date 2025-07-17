@@ -1,6 +1,6 @@
 .nav {
   backdrop-filter: blur(10px);
-  border-bottom: var(--border-color);
+  border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -73,24 +73,31 @@
     text-decoration: none;
     font-weight: 400;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
     display: flex;
     align-items: center;
     gap: 0.3rem;
     background: none;
     border: none;
     cursor: pointer;
+    position: relative;
     font-size: 0.9rem;
-
+    &:hover {
+      border-bottom: 2px solid var(--border-color);
+    }
     &.active {
-      color: var(--text-color);
-      border: 1px solid var(--accent-color);
+      border-bottom: 2px solid var(--text-color);
+    }
+    .cartCount {
+      position: absolute;
+      right: 8px;
+      top: 6px;
+      font-size: smaller;
     }
   }
 
   @media (max-width: 768px) {
     .container {
-      padding: 1rem;
+      padding: 0.5rem 1rem;
     }
 
     .mainLinks {
@@ -109,7 +116,6 @@
   color: var(--text-color2);
   font-weight: 400;
   padding: 0.5rem 1rem;
-  border-radius: 8px;
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -134,7 +140,6 @@
   max-width: 200px;
   height: 120svh;
   background: var(--background-color2);
-  box-shadow: var(--box-shadow);
   display: flex;
   flex-direction: column;
   padding: 5rem 0;
@@ -153,13 +158,10 @@
     padding: 1rem 2rem;
     font-size: 1rem;
   }
-
-  .sidebarLink {
-    justify-content: start;
-    padding: 1rem 2rem;
-    font-size: 1rem;
+  .cartCount {
+    margin-bottom: 10px;
+    font-size: smaller;
   }
-
   .closeButton {
     position: absolute;
     right: 16px;
