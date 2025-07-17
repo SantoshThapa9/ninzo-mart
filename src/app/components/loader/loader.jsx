@@ -8,6 +8,7 @@ export default function loader() {
         width={100}
         height={100}
         quality={100}
+        priority
         alt="loading"
       />
     </div>

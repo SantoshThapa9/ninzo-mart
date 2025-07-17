@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { configureStore } from "@reduxjs/toolkit";
 import { loadState, saveState } from "../utils/localStorage";
 import cartReducer from "./cartSlice";
-import themeReducer, { initializeTheme } from "./themeSlice";
+import themeReducer, { initializeTheme } from "@/store/themeSlice";
 import Loader from "@/app/components/loader/loader";
 
 function createStore(preloadedState = undefined) {
