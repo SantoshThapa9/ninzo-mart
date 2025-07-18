@@ -21,7 +21,7 @@
     @media (min-width: 768px) {
       flex-direction: row;
       align-items: start;
-      justify-content: start;
+      justify-content: flex-start;
       padding-left: clamp(3rem, 10vw, 10rem);
     }
     .imageContainer {

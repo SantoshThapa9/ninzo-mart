@@ -36,7 +36,7 @@ export default function Navigation() {
     {
       href: "/products",
       label: "Products",
-      match: pathname.startsWith("/products"),
+      match: pathname === "/products",
     },
     {
       href: "/cart",
