@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 
 export async function GET(request, { params }) {
   try {
-    const { id } = await params;
+    const { id } = params;
 
     const client = await clientPromise;
     const db = client.db("Geer");
@@ -27,7 +27,7 @@ export async function GET(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const { id } = await params;
+    const { id } = params;
 
     const client = await clientPromise;
     const db = client.db("Geer");
