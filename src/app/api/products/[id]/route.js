@@ -12,7 +12,8 @@ function validateObjectId(id) {
 
 export async function GET(request, { params }) {
   try {
-    const objectId = validateObjectId(params.id);
+    const { id } = await params;
+    const objectId = validateObjectId(id);
     if (!objectId) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
@@ -38,7 +39,8 @@ export async function GET(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const objectId = validateObjectId(params.id);
+    const { id } = await params;
+    const objectId = validateObjectId(id);
     if (!objectId) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
