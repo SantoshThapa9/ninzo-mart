@@ -13,6 +13,9 @@ function validateObjectId(id) {
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
+    if (!id) {
+      return NextResponse.json({ error: "No ID provided" }, { status: 400 });
+    }
     const objectId = validateObjectId(id);
     if (!objectId) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
@@ -40,6 +43,9 @@ export async function GET(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
+    if (!id) {
+      return NextResponse.json({ error: "No ID provided" }, { status: 400 });
+    }
     const objectId = validateObjectId(id);
     if (!objectId) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
