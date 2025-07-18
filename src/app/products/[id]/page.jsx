@@ -28,7 +28,6 @@ export default function ProductDetailPage() {
       try {
         const response = await axios.get(`/api/products/${params.id}`);
         const data = await response.data;
-        console.log(data);
 
         setProduct(data);
       } catch {

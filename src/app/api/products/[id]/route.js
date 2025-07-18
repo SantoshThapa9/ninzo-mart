@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongoClient";
 import { ObjectId } from "mongodb";
 
-export async function GET(request, { params }) {
+export async function GET(req) {
   try {
-    const { id } = params;
+    const url = new URL(req.url);
+    const paths = url.pathname.split("/");
+    const id = paths[paths.length - 1];
 
     const client = await clientPromise;
     const db = client.db("Geer");
@@ -25,9 +27,11 @@ export async function GET(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(req) {
   try {
-    const { id } = params;
+    const url = new URL(req.url);
+    const paths = url.pathname.split("/");
+    const id = paths[paths.length - 1];
 
     const client = await clientPromise;
     const db = client.db("Geer");
