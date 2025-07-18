@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongoClient";
 import { ObjectId } from "mongodb";
-
+export const dynamic = "force-dynamic";
 export async function GET(req, { params }) {
   try {
     const { id } = await params;
