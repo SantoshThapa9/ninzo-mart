@@ -22,29 +22,50 @@
 .chatBox {
   position: fixed;
   bottom: 20px;
-  right: 20px;
+  left: 20px;
   z-index: 999;
   width: 90dvw;
-  max-width: 600px;
-  max-height: 500px;
+  max-width: 500px;
+  height: clamp(450px, 60svh, 700px);
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: white;
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   overflow: hidden;
 
-  .closeButton {
-    background: none;
-    border: none;
-    font-size: 20px;
-    color: #999;
-    padding: 10px;
-    align-self: flex-end;
-    cursor: pointer;
+  nav {
+    display: flex;
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.288);
+    div {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      img {
+        background-color: black;
+        border-radius: 50%;
+        width: clamp(35px, 5vw, 45px);
+        height: auto;
+      }
+      span {
+        font-weight: bold;
+        color: black;
+      }
+    }
+    .closeButton {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: black;
+      padding: 10px;
+      cursor: pointer;
 
-    &:hover {
-      color: #333;
+      &:hover {
+        color: #333;
+      }
     }
   }
 
@@ -56,6 +77,9 @@
     .message {
       margin-bottom: 12px;
       color: black;
+      position: relative;
+      display: flex;
+      flex-direction: column;
       span {
         display: inline-block;
         padding: 10px 14px;
@@ -65,15 +89,13 @@
         font-size: 14px;
         line-height: 1.4;
       }
-
       &:nth-child(odd) span {
-        background: #e0f0ff;
-        align-self: flex-start;
+        margin-right: auto;
       }
 
       &:nth-child(even) span {
-        background: #d1ffd6;
-        align-self: flex-end;
+        margin-left: auto;
+        background: #e8edf3;
       }
     }
   }

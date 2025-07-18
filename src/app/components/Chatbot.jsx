@@ -5,11 +5,15 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { TbMessageChatbot } from "react-icons/tb";
 import { IoClose, IoSendSharp } from "react-icons/io5";
+import Image from "next/image";
 export default function ChatWidget() {
   const prompts = ["Want to explore new arrivals?", "See today's best deals?"];
 
   const [open, setOpen] = useState(false);
-  const [chat, setChat] = useState([]);
+  const [chat, setChat] = useState([
+    { from: "bot", text: "Hi! How can I help you today?" },
+  ]);
+
   const [input, setInput] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const chatEndRef = useRef(null);
@@ -67,9 +71,19 @@ export default function ChatWidget() {
       </button>
       {open && (
         <div className={styles.chatBox} ref={chatBoxRef}>
-          <button onClick={() => setOpen(false)} className={styles.closeButton}>
-            <IoClose />
-          </button>
+          <nav>
+            <div>
+              <Image src="/favicon.ico" alt="logo" height={100} width={100} />
+              <span>Geer</span>
+            </div>
+            <button
+              onClick={() => setOpen(false)}
+              className={styles.closeButton}
+            >
+              <IoClose />
+            </button>
+          </nav>
+
           <div className={styles.history}>
             {chat.map((msg, i) => (
               <div key={i} className={styles.message}>

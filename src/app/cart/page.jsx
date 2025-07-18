@@ -14,8 +14,8 @@ const CartPage = () => {
   const cartItems = useSelector((state) => state.cart.items || []);
   const total = useSelector((state) => state.cart.total || 0);
 
-  const removeItems = (id, name) => {
-    dispatch(removeFromCart(id));
+  const removeItems = (mongoId, name) => {
+    dispatch(removeFromCart(mongoId));
     Swal.fire({
       icon: "success",
       title: "success",
@@ -23,8 +23,8 @@ const CartPage = () => {
     });
   };
 
-  const updateQty = (id, qty) => {
-    dispatch(updateQuantity({ id, quantity: qty }));
+  const updateQty = (mongoId, qty) => {
+    dispatch(updateQuantity({ id: mongoId, quantity: qty }));
   };
 
   if (cartItems.length === 0) {
@@ -42,8 +42,8 @@ const CartPage = () => {
     <div className={styles.cartPage}>
       <h1>Your Cart</h1>
       <div className={styles.cartGrid}>
-        {cartItems.map((item) => (
-          <div key={item.id} className={styles.cardCtn}>
+        {cartItems.map((item, idx) => (
+          <div key={item.id || item._id || idx} className={styles.cardCtn}>
             <Link href={`products/${item.id}`} className={styles.detailCtn}>
               <div className={styles.imageCtn}>
                 <Image

@@ -9,6 +9,8 @@ import { RxCross2, RxHamburgerMenu } from "react-icons/rx";
 import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import Swal from "sweetalert2";
+import { IoIosLogOut } from "react-icons/io";
+import { logout } from "@/store/authSlice";
 
 const PiSunLight = dynamic(() =>
   import("react-icons/pi").then((mod) => mod.PiSunLight)
@@ -27,6 +29,7 @@ export default function Navigation() {
     (sum, item) => sum + (item.quantity || 0),
     0
   );
+  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
 
   const navItems = [
     { href: "/", label: "Home", match: pathname === "/" },
@@ -42,9 +45,20 @@ export default function Navigation() {
     },
     { href: "/contact", label: "Contact", match: pathname === "/contact" },
     { href: "/admin", label: "Admin", match: pathname === "/admin" },
+
+    !isAuthenticated && {
+      href: "/login",
+      label: "Login",
+      match: pathname === "/login",
+    },
   ];
+
   useEffect(() => {
-    if (pathname === "/admin" || pathname === "/contact") {
+    if (
+      pathname === "/admin" ||
+      pathname === "/contact" ||
+      pathname === "/login"
+    ) {
       if (theme !== "light") {
         dispatch(toggleTheme());
       }
@@ -52,13 +66,25 @@ export default function Navigation() {
   }, [pathname, theme, dispatch]);
 
   const handleMui = () => {
-    if (pathname === "/admin" || pathname === "/contact") {
+    if (
+      pathname === "/admin" ||
+      pathname === "/contact" ||
+      pathname === "/login"
+    ) {
       Swal.fire({
         icon: "info",
         title: "Theme Locked",
         text: "You cannot change theme on the Form page.",
       });
     }
+  };
+  const handleLogout = () => {
+    dispatch(logout());
+    Swal.fire({
+      icon: "success",
+      title: "You are now an user",
+      text: "You cannot add and delete products.",
+    });
   };
   return (
     <>
@@ -84,7 +110,7 @@ export default function Navigation() {
           </button>
 
           <div className={styles.mainLinks}>
-            {navItems.map((item) => (
+            {navItems.filter(Boolean).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -109,6 +135,12 @@ export default function Navigation() {
               {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />}
               <span>Theme</span>
             </button>
+            {isAuthenticated && (
+              <button onClick={handleLogout} className={styles.themeToggle}>
+                <IoIosLogOut />
+                Logout
+              </button>
+            )}
           </div>
         </div>
       </nav>
@@ -122,7 +154,7 @@ export default function Navigation() {
           <RxCross2 />
         </button>
 
-        {navItems.map((item) => (
+        {navItems.filter(Boolean).map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -138,10 +170,20 @@ export default function Navigation() {
 
         <button
           className={styles.sidebarLink}
-          onClick={() => dispatch(toggleTheme())}
+          onClick={() => {
+            setSidebarOpen(false);
+            dispatch(toggleTheme());
+            handleMui();
+          }}
         >
           {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />} Theme
         </button>
+        {isAuthenticated && (
+          <button onClick={handleLogout} className={styles.sidebarLink}>
+            <IoIosLogOut />
+            Logout
+          </button>
+        )}
       </div>
     </>
   );

@@ -17,16 +17,19 @@ const featuredProducts = () => {
 
   return (
     <section className={styles.productRow}>
-      {products.map((p, id) => (
+      {products.map((p) => (
         <Link
-          href={`/products/${p.id}`}
-          key={id}
+          href={`/products/${p._id}`}
+          key={p._id}
           className={styles.productCard}
         >
           <div>
             <Image
-              src={p.imageUrl}
-              alt={p.name}
+              src={
+                p.imageUrl ||
+                "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
+              }
+              alt={"product"}
               width={400}
               height={400}
               className={styles.productImage}

@@ -8,7 +8,7 @@ import { Range } from "react-range";
 import Marquee from "react-fast-marquee";
 import dynamic from "next/dynamic";
 const FeaturedProducts = dynamic(() => import("@/app/components/productRow"));
-
+import axios from "axios";
 // Categories and collections used for filters
 const categories = ["All", "Rings", "Earrings", "Necklace"];
 const collections = ["All", "Casual", "Classic", "Engagement"];
@@ -18,7 +18,9 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [collectionFilter, setCollectionFilter] = useState([]);
-  const [priceRange, setPriceRange] = useState([0, 200000]);
+  const MIN = 0;
+  const MAX = 10000000;
+  const [priceRange, setPriceRange] = useState([MIN, MAX]);
   const [loading, setLoading] = useState(false);
   const [index, setIndex] = useState(0);
   const [fade, setFade] = useState(true);
@@ -48,9 +50,8 @@ export default function ProductsPage() {
     if (loading) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/products?page=${page}&limit=6`);
-      const data = await res.json();
-
+      const res = await axios.get(`/api/products?page=${page}&limit=6`);
+      const data = await res.data;
       // intentional delay for loading effect
       await new Promise((resolve) => setTimeout(resolve, 1000));
       if (Array.isArray(data)) {
@@ -106,14 +107,16 @@ export default function ProductsPage() {
     setSearchTerm("");
     setSelectedCategory("All");
     setCollectionFilter([]);
-    setPriceRange([0, 2000000]);
+    setPriceRange([MIN, MAX]);
   };
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      const name = product.name?.toString().toLowerCase() || "";
+      const desc = product.description?.toString().toLowerCase() || "";
+      const search = searchTerm.toLowerCase();
+
+      const matchesSearch = name.includes(search) || desc.includes(search);
 
       const matchesCategory =
         selectedCategory === "All" || product.category === selectedCategory;
@@ -143,9 +146,6 @@ export default function ProductsPage() {
   const calculateDiscount = (newPrice, price) => {
     return Math.round(((price - newPrice) / price) * 100);
   };
-
-  const MIN = 0;
-  const MAX = 200000;
 
   return (
     <div className={styles.container}>
@@ -278,51 +278,61 @@ export default function ProductsPage() {
           </div>
 
           <div className={styles.productsGrid}>
-            {sortedProducts.map((product, idx) => {
-              const hasDiscount =
-                product.newPrice && product.newPrice < product.price;
-              const discountPercentage = hasDiscount
-                ? calculateDiscount(product.newPrice, product.price)
-                : 0;
-              return (
-                <Link
-                  key={`${product.id}-${idx}`}
-                  href={`/products/${product.id}`}
-                  className={styles.productCard}
-                >
-                  <div className={styles.productImage}>
-                    {hasDiscount && (
-                      <div className={styles.offerBadge}>
-                        {discountPercentage}% OFF
-                      </div>
-                    )}
-                    <Image
-                      src={product.imageUrl}
-                      alt={product.name}
-                      width={400}
-                      height={400}
-                    />
-                  </div>
-
-                  <div className={styles.productInfo}>
-                    <p className={styles.pName}>{product.name}</p>
-                    <p className={styles.detail}>{product.category}</p>
-                    <span className={styles.collection}>
-                      {product.collection}
-                    </span>
-                    <div className={styles.productPrice}>
-                      <span className={styles.newPrice}>
-                        MRP : ₹ {hasDiscount ? product.newPrice : product.price}
-                      </span>
-
+            {sortedProducts.length === 0 && !loading ? (
+              <div className={styles.noMatch}>No products found.</div>
+            ) : (
+              sortedProducts.map((product, idx) => {
+                const hasDiscount =
+                  product.newPrice && product.newPrice < product.price;
+                const discountPercentage = hasDiscount
+                  ? calculateDiscount(product.newPrice, product.price)
+                  : 0;
+                return (
+                  <Link
+                    key={`${product._id}-${idx}`}
+                    href={`/products/${product._id}`}
+                    className={styles.productCard}
+                  >
+                    <div className={styles.productImage}>
                       {hasDiscount && (
-                        <span className={styles.oldPrice}>{product.price}</span>
+                        <div className={styles.offerBadge}>
+                          {discountPercentage}% OFF
+                        </div>
                       )}
+                      <Image
+                        src={
+                          product.imageUrl ||
+                          "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
+                        }
+                        alt={product.name}
+                        width={400}
+                        height={400}
+                      />
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
+
+                    <div className={styles.productInfo}>
+                      <p className={styles.pName}>{product.name}</p>
+                      <p className={styles.detail}>{product.category}</p>
+                      <span className={styles.collection}>
+                        {product.collection}
+                      </span>
+                      <div className={styles.productPrice}>
+                        <span className={styles.newPrice}>
+                          MRP : ₹{" "}
+                          {hasDiscount ? product.newPrice : product.price}
+                        </span>
+
+                        {hasDiscount && (
+                          <span className={styles.oldPrice}>
+                            {product.price}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
           </div>
           <div id="sentinel" />
           {loading && (

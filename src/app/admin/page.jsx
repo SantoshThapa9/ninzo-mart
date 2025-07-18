@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
 import Swal from "sweetalert2";
+import axios from "axios";
 import {
   Box,
   Button,
@@ -28,12 +30,22 @@ export default function AdminPage() {
 
   const categories = ["Rings", "Earrings", "Necklace"];
   const collections = ["Casual", "Classic", "Engagement"];
+  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isAuthenticated, router]);
+
+  if (!isAuthenticated) {
+    return null;
+  }
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === "price" ? parseFloat(value) || "" : value,
     }));
   };
 
@@ -42,24 +54,16 @@ export default function AdminPage() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/products", {
-        method: "POST",
+      const response = await axios.post("/api/products", formData, {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to add product");
-      }
-
-      const newProduct = await response.json();
       Swal.fire({
         icon: "success",
         title: "success",
-        text: `Item ${newProduct.name} Added Successfully`,
+        text: `Item ${response.data.name} Added Successfully`,
       });
       setFormData({
         name: "",
@@ -74,11 +78,19 @@ export default function AdminPage() {
         router.push("/products");
       }, 2000);
     } catch (error) {
-      Swal.fire({
-        icon: "error",
-        title: "Oops...",
-        text: "Something went wrong! Please check your internet and try again.",
-      });
+      if (error.response?.status === 409) {
+        Swal.fire({
+          icon: "warning",
+          title: "Duplicate Product",
+          text: "A product with the same name already exists!",
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Oops...",
+          text: "Something went wrong! Please check your internet and try again.",
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -123,7 +135,7 @@ export default function AdminPage() {
             required
             placeholder="0.00"
             fullWidth
-            inputProps={{ min: 0, step: 500 }}
+            inputProps={{ min: 0, step: 1000, max: 10000000 }}
           />
 
           <TextField

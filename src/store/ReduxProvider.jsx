@@ -2,42 +2,70 @@
 
 import { Provider } from "react-redux";
 import { useEffect, useState } from "react";
-import { configureStore } from "@reduxjs/toolkit";
-import { loadState, saveState } from "../utils/localStorage";
+import { configureStore, combineReducers } from "@reduxjs/toolkit";
+import { persistStore, persistReducer } from "redux-persist";
+import storage from "redux-persist/lib/storage";
 import cartReducer from "./cartSlice";
 import themeReducer, { initializeTheme } from "./SliceTheme";
 import Loader from "@/app/components/loader/loader";
+import authReducer from "./authSlice";
+import { PersistGate } from "redux-persist/integration/react";
+import {
+  FLUSH,
+  REHYDRATE,
+  PAUSE,
+  PERSIST,
+  PURGE,
+  REGISTER,
+} from "redux-persist";
 
-function createStore(preloadedState = undefined) {
+const rootReducer = combineReducers({
+  theme: themeReducer,
+  auth: authReducer,
+  cart: cartReducer,
+});
+
+const persistConfig = {
+  key: "root",
+  storage,
+  whitelist: ["auth", "cart", "theme"],
+};
+
+const persistedReducer = persistReducer(persistConfig, rootReducer);
+
+function createStore() {
   const store = configureStore({
-    reducer: {
-      theme: themeReducer,
-      cart: cartReducer,
-    },
-    preloadedState,
+    reducer: persistedReducer,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({
+        serializableCheck: {
+          ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
+        },
+      }),
   });
-
-  store.subscribe(() => {
-    saveState({
-      theme: store.getState().theme,
-      cart: store.getState().cart,
-    });
-  });
-
   return store;
 }
 
 export function ReduxProvider({ children }) {
   const [store, setStore] = useState();
+  const [persistor, setPersistor] = useState();
 
   useEffect(() => {
-    const preloadedState = loadState();
-    const newStore = createStore(preloadedState);
-    newStore.dispatch(initializeTheme());
+    const newStore = createStore();
+    const newPersistor = persistStore(newStore, null, () => {
+      newStore.dispatch(initializeTheme());
+    });
     setStore(newStore);
+    setPersistor(newPersistor);
   }, []);
 
-  if (!store) return <Loader />;
+  if (!store || !persistor) return <Loader />;
 
-  return <Provider store={store}>{children}</Provider>;
+  return (
+    <Provider store={store}>
+      <PersistGate loading={<Loader />} persistor={persistor}>
+        {children}
+      </PersistGate>
+    </Provider>
+  );
 }

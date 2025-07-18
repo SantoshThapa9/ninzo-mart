@@ -1,34 +1,5 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { nanoid } from "nanoid";
-
-const productsFilePath = path.join(process.cwd(), "data", "products.json");
-
-const ensureDataDirectory = () => {
-  const dataDir = path.dirname(productsFilePath);
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-};
-
-const readProducts = () => {
-  try {
-    ensureDataDirectory();
-    if (fs.existsSync(productsFilePath)) {
-      const data = fs.readFileSync(productsFilePath, "utf8");
-      return JSON.parse(data);
-    }
-  } catch {}
-  return [];
-};
-
-const writeProducts = (products) => {
-  try {
-    ensureDataDirectory();
-    fs.writeFileSync(productsFilePath, JSON.stringify(products, null, 2));
-  } catch {}
-};
+import clientPromise from "@/lib/mongoClient";
 
 export async function GET(request) {
   try {
@@ -36,20 +7,25 @@ export async function GET(request) {
     const pageParam = url.searchParams.get("page");
     const limitParam = url.searchParams.get("limit");
 
-    const products = readProducts();
+    const client = await clientPromise;
+    const db = client.db("Geer");
+    const collection = db.collection("Products");
+    let products;
 
-    if (!pageParam && !limitParam) {
-      return NextResponse.json(products);
+    if (pageParam && limitParam) {
+      const page = parseInt(pageParam);
+      const limit = parseInt(limitParam);
+
+      products = await collection
+        .find({})
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray();
+    } else {
+      products = await collection.find({}).toArray();
     }
 
-    const page = parseInt(pageParam) || 1;
-    const limit = parseInt(limitParam) || 6;
-
-    const startIndex = (page - 1) * limit;
-    const endIndex = page * limit;
-    const paginatedProducts = products.slice(startIndex, endIndex);
-
-    return NextResponse.json(paginatedProducts);
+    return NextResponse.json(products);
   } catch (error) {
     return NextResponse.json(
       { error: "Failed to fetch products" },
@@ -70,21 +46,27 @@ export async function POST(request) {
       );
     }
 
-    const products = readProducts();
-
+    const client = await clientPromise;
+    const db = client.db("Geer");
+    const productsCollection = db.collection("Products");
+    const existingProduct = await productsCollection.findOne({ name });
+    if (existingProduct) {
+      return NextResponse.json(
+        { error: "Product with same name already exists" },
+        { status: 409 } 
+      );
+    }
     const newProduct = {
-      id: nanoid(),
       name,
       price: parseFloat(price),
-      imageUrl,
+      imageUrl: imageUrl || "",
       description: description || "",
       category: category || "Rings",
       collection: collection || "Casual",
       createdAt: new Date().toISOString(),
     };
 
-    products.push(newProduct);
-    writeProducts(products);
+    await productsCollection.insertOne(newProduct);
 
     return NextResponse.json(newProduct, { status: 201 });
   } catch (error) {

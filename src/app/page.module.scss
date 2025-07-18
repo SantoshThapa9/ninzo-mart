@@ -306,7 +306,7 @@
 
   //why choose us
   .featuresSection {
-    margin-top: clamp(1rem, 10vw, 2rem);
+    margin: clamp(1rem, 5vw, 2rem);
     &:hover {
       .sectionTitle::after {
         width: 80%;
@@ -317,6 +317,7 @@
       display: flex;
       overflow-x: scroll;
       gap: 30px;
+      justify-content: space-evenly;
       &::-webkit-scrollbar-track {
         background: none;
       }

@@ -19,7 +19,7 @@
     "axios": "^1.10.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.23.6",
-    "nanoid": "^5.1.5",
+    "mongodb": "^6.17.0",
     "next": "^15.4.1",
     "next-sitemap": "^4.2.3",
     "react": "^19.0.0",
@@ -29,13 +29,13 @@
     "react-markdown": "^10.1.0",
     "react-range": "^1.10.0",
     "react-redux": "^9.2.0",
+    "redux-persist": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "sass": "^1.89.2",
     "sweetalert2": "^11.4.8"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "case-sensitive-paths-webpack-plugin": "^2.4.0",
     "eslint": "^9.31.0"
   }
 }

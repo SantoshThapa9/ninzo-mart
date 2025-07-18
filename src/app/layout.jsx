@@ -39,6 +39,7 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       lang="en"
       className={`${roboto.variable} ${dancing.variable}`}
+      data-scroll-behavior="smooth"
     >
       <body>
         <ReduxProvider>

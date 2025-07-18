@@ -7,7 +7,9 @@ import Image from "next/image";
 import styles from "./product-detail.module.scss";
 import Loader from "../../components/loader/loader";
 import { useDispatch } from "react-redux";
-import { addToCart } from "../../../store/cartSlice";
+import { addToCart, removeFromCart } from "../../../store/cartSlice";
+import { useSelector } from "react-redux";
+
 import { IoIosArrowBack, IoMdHeartEmpty } from "react-icons/io";
 import Button from "@/app/components/button/button";
 import pStyles from "@/app/components/productRow.module.scss";
@@ -20,13 +22,13 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
   const [products, setProducts] = useState([]);
-
+  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const response = await fetch(`/api/products/${params.id}`);
+        const response = await axios.get(`/api/products/${params.id}`);
 
-        const data = await response.json();
+        const data = await response.data;
         setProduct(data);
       } catch {
       } finally {
@@ -51,6 +53,7 @@ export default function ProductDetailPage() {
     }).then(async (result) => {
       if (result.isConfirmed) {
         await axios.delete(`/api/products/${params.id}`);
+        dispatch(removeFromCart(params.id));
         Swal.fire("Deleted!", "Your item has been removed.", "success");
         router.push("/products");
       }
@@ -58,7 +61,8 @@ export default function ProductDetailPage() {
   };
 
   const addToCartHandler = (newItem) => {
-    dispatch(addToCart(newItem));
+    const cartItem = { ...newItem, id: newItem._id };
+    dispatch(addToCart(cartItem));
     Swal.fire({
       icon: "success",
       title: "success",
@@ -66,8 +70,8 @@ export default function ProductDetailPage() {
     });
   };
   const getProducts = async () => {
-    const res = await fetch("/api/products");
-    const data = await res.json();
+    const res = await axios.get("/api/products");
+    const data = await res.data;
     setProducts(data);
   };
   useEffect(() => {
@@ -76,15 +80,14 @@ export default function ProductDetailPage() {
 
   const favProducts = () => {
     const categoryProducts = products.filter(
-      (p) => p.id !== product.id && p.category === product.category
+      (p) => p._id !== product._id && p.category === product.category
     );
 
     const collectionProducts = products.filter(
       (p) =>
-        p.id !== product.id &&
+        p._id !== product._id &&
         p.collection === product.collection &&
-        p.category !== product.category &&
-        p.collection === product.collection
+        p.category !== product.category
     );
 
     return [...categoryProducts, ...collectionProducts];
@@ -141,7 +144,7 @@ export default function ProductDetailPage() {
           <div className={styles.productMeta}>
             <div className={styles.metaItem}>
               <span className={styles.metaLabel}>Product ID:</span>
-              <span className={styles.metaValue}>{product.id}</span>
+              <span className={styles.metaValue}>{product._id}</span>
             </div>
             <div className={styles.metaItem}>
               <span className={styles.metaLabel}> Launched:</span>
@@ -164,23 +167,32 @@ export default function ProductDetailPage() {
               Favourite <IoMdHeartEmpty />
             </Button>
           </div>
-
-          <div className={styles.adminActions}>
-            <Button onClick={handleDelete}> Delete Product</Button>
-          </div>
+          {isAuthenticated && (
+            <div className={styles.adminActions}>
+              <Button onClick={handleDelete}> Delete Product</Button>
+            </div>
+          )}
         </div>
       </div>
       <div className={styles.moreSimiler}>
         <h4 className={styles.heading}>You May Also Like</h4>
         <section className={pStyles.productRow}>
-          {favProducts().map((p, id) => (
+          {favProducts().map((p) => (
             <Link
-              href={`/products/${p.id}`}
-              key={id}
+              href={`/products/${p._id}`}
+              key={p._id}
               className={pStyles.productCard}
             >
               <div>
-                <Image src={p.imageUrl} alt={p.name} width={400} height={400} />
+                <Image
+                  src={
+                    p.imageUrl ||
+                    "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
+                  }
+                  alt={p.name}
+                  width={400}
+                  height={400}
+                />
               </div>
               <h4>{p.name}</h4>
               <span>{p.collection}</span>

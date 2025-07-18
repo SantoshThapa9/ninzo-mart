@@ -1,52 +1,44 @@
 # Geer - Modern E-commerce Website
 
-A modern, high-performance e-commerce website built with Next.js, inspired by [geer.in](https://geer.in).
+A modern e-commerce site using **Next.js** and **MongoDB**, inspired by [geer.in](https://geer.in).
 
-## 🚀 Features
-
-### Frontend (Next.js + React)
-
-- Product Listing Page (`/products`) with search & filter
-- Individual Product Page (`/products/[id]`) with detailed info
-- Responsive, mobile-friendly design
-- Modern UI with gradients, animations, hover effects
-- Search by name/description, filter by category
-- Navigation with active states
-- **State Management**: Redux for global state
-- **Icons**: React Icons for UI elements
-- **Styling**: SCSS modules for modular, maintainable styles
-
-### Backend (Next.js API Routes)
-
-- GET `/api/products` - fetch all products
-- POST `/api/products` - add new products
-- GET `/api/products/[id]` - get product details
-- DELETE `/api/products/[id]` - delete product
-- Data persistence via JSON file (`data/products.json`)
-
-### Admin Features
-
-- Admin Panel (`/admin`) to add new products with validation
-- Delete products from product detail page
-- Real-time updates reflected site-wide
-
-## ⚙️ SEO & Performance
-
-- ✅ `robots.txt` added (`/public/robots.txt`) to guide search engine crawlers
-- ✅ `sitemap.xml` auto-generated using `next-sitemap` (`/public/sitemap.xml`)
-- ✅ Meta tags (`title`, `description`, `keywords`, Open Graph) for better sharing & discoverability
-- ✅ Optimized Next.js image usage
-- ✅ Semantic HTML and structured heading usage
+- Products fetched from MongoDB
+- Admin (password: `you.are.hired.santosh`) can add/remove products
+- Accidentally deleted? Reset with password: `reset` (20 backup products in `data/products`)
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js, React, Redux, React Icons, SCSS modules
+- **Frontend**: Next.js, React, Redux, React Icons
+- **Styling**: SCSS Modules
 - **Backend**: Next.js API Routes
-- **Styling**: SCSS with gradients & animations
-- **Data Storage**: JSON file (easy DB swap)
+- **Database**: MongoDB, JSON backup
 - **Images**: Unsplash
 
-## 📦 Installation
+## ✅ Features
+
+### Frontend
+
+- Product list (`/products`) + search/filter
+- Product details (`/products/[id]`)
+- Responsive UI, modern animations
+
+### Backend
+
+- REST API for CRUD & reset:
+  - `GET/POST /api/products`
+  - `GET/DELETE /api/products/[id]`
+  - `POST /api/products/seed` → reset
+
+### Admin
+
+- Admin panel (`/admin`) → Add/Delete products
+
+### SEO & Performance
+
+- `robots.txt`, `sitemap.xml`, meta tags
+- Optimized images, semantic HTML
+
+## 🚀 Quick Start
 
 ```bash
 git clone https://github.com/SantoshThapa9/geer-intern-assignment
@@ -54,5 +46,3 @@ cd geer
 npm install
 npm run dev
 ```
-
-"# geer"
