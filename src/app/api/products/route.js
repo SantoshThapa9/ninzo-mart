@@ -3,9 +3,9 @@ import clientPromise from "@/lib/mongoClient";
 
 export async function GET(request) {
   try {
-    const url = new URL(request.url);
-    const pageParam = url.searchParams.get("page");
-    const limitParam = url.searchParams.get("limit");
+    const { searchParams } = request.nextUrl;
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
 
     const client = await clientPromise;
     const db = client.db("Geer");
@@ -53,7 +53,7 @@ export async function POST(request) {
     if (existingProduct) {
       return NextResponse.json(
         { error: "Product with same name already exists" },
-        { status: 409 } 
+        { status: 409 }
       );
     }
     const newProduct = {
