@@ -41,7 +41,7 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    font-weight: 700;
+    font-weight: bold;
 
     &:first-child {
       font-size: 2.1rem;
@@ -71,7 +71,6 @@
   .navLink,
   .themeToggle {
     text-decoration: none;
-    font-weight: 400;
     padding: 0.5rem 1rem;
     display: flex;
     align-items: center;
@@ -114,7 +113,6 @@
 .sidebarLink {
   text-decoration: none;
   color: var(--text-color2);
-  font-weight: 400;
   padding: 0.5rem 1rem;
   display: flex;
   align-items: center;

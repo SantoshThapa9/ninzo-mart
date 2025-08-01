@@ -24,12 +24,33 @@ export default function AdminPage() {
     imageUrl: "",
     description: "",
     category: "",
-    collection: "",
+    series: "",
   });
   const [loading, setLoading] = useState(false);
 
-  const categories = ["Rings", "Earrings", "Necklace"];
-  const collections = ["Casual", "Classic", "Engagement"];
+  const categories = [
+    "Rings",
+    "Earrings",
+    "Necklace",
+    "Bracelets",
+    "Anklets",
+    "Pendants",
+    "Nose Pins",
+    "Mangalsutra",
+    "Chains",
+  ];
+
+  const series = [
+    "Classic",
+    "Casual",
+    "Engagement",
+    "Vintage",
+    "Bridal",
+    "Luxury",
+    "Everyday",
+    "Custom Made",
+  ];
+
   const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
 
   useEffect(() => {
@@ -71,7 +92,7 @@ export default function AdminPage() {
         imageUrl: "",
         description: "",
         category: "",
-        collection: "",
+        series: "",
       });
 
       setTimeout(() => {
@@ -167,17 +188,17 @@ export default function AdminPage() {
           </FormControl>
 
           <FormControl required fullWidth>
-            <InputLabel id="collection-label">Collection</InputLabel>
+            <InputLabel id="series-label">series</InputLabel>
             <Select
-              labelId="collection-label"
-              name="collection"
-              value={formData.collection}
+              labelId="series-label"
+              name="series"
+              value={formData.series}
               onChange={handleInputChange}
-              label="Collection"
+              label="series"
             >
-              {collections.map((collection) => (
-                <MenuItem key={collection} value={collection}>
-                  {collection}
+              {series.map((series) => (
+                <MenuItem key={series} value={series}>
+                  {series}
                 </MenuItem>
               ))}
             </Select>

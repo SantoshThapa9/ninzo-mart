@@ -92,7 +92,9 @@ const CartPage = () => {
 
       <div className={styles.cartSummary}>
         <h2>Total: ₹{total.toLocaleString("en-IN")}</h2>
-        <Button>Proceed to Checkout</Button>
+        <a href="/checkout">
+          <Button>Proceed to Checkout</Button>
+        </a>
       </div>
     </div>
   );

@@ -1,148 +1,242 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import styles from "./products.module.scss";
 import Image from "next/image";
 import Link from "next/link";
-import { Range } from "react-range";
-import Marquee from "react-fast-marquee";
 import dynamic from "next/dynamic";
+import Loader from "../components/loader/loader";
+import { Heart, ShoppingCart, Eye, Star } from "lucide-react";
 const FeaturedProducts = dynamic(() => import("@/app/components/productRow"));
 import axios from "axios";
-// Categories and collections used for filters
-const categories = ["All", "Rings", "Earrings", "Necklace"];
-const collections = ["All", "Casual", "Classic", "Engagement"];
+import { Settings2 } from "lucide-react";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [collectionFilter, setCollectionFilter] = useState([]);
-  const MIN = 0;
-  const MAX = 10000000;
-  const [priceRange, setPriceRange] = useState([MIN, MAX]);
+  const [category, setCategory] = useState("All");
+  const loadingRef = useRef(false);
   const [loading, setLoading] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [fade, setFade] = useState(true);
-  const [sortOrder, setSortOrder] = useState("");
+  const [sortOrder, setSortOrder] = useState("default");
   const [page, setPage] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const images = ["/productHero1.webp", "/productHero2.webp"];
+  const observerRef = useRef(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const blockObserverRef = useRef(false);
+  const categories = [
+    "All",
+    "Rings",
+    "Earrings",
+    "Necklace",
+    "Bracelets",
+    "Anklets",
+    "Pendants",
+    "Nose Pins",
+    "Mangalsutra",
+    "Chains",
+  ];
+  const serieses = [
+    "All",
+    "Classic",
+    "Casual",
+    "Engagement",
+    "Vintage",
+    "Bridal",
+    "Luxury",
+    "Everyday",
+    "Custom Made",
+  ];
+  const [series, setSeries] = useState(["All"]);
+  const priceRanges = [
+    { label: "All", min: 0, max: Infinity },
+    { label: "Under ₹20K", min: 0, max: 20000 },
+    { label: "₹20K - ₹60K", min: 20000, max: 60000 },
+    { label: "₹60K - ₹100K", min: 60000, max: 100000 },
+    { label: "Above ₹100K", min: 100000, max: Infinity },
+  ];
+  const [priceRange, setPriceRange] = useState("All");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
+  //observer for fetching more product if reached bottom
+  let intervalId = null;
   useEffect(() => {
-    // Scroll to the top of the page
-    window.scrollTo(0, 0);
-    //hero image change effect
-    const interval = setInterval(() => {
-      setFade(false);
-      setTimeout(() => {
-        setIndex((prev) => (prev + 1) % images.length);
-        setFade(true);
-      }, 500);
-    }, 5000);
+    if (!observerRef.current || blockObserverRef.current) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+
+      let timeoutId = null;
+
+      if (
+        entry.isIntersecting &&
+        hasMore &&
+        !loadingRef.current &&
+        !blockObserverRef.current
+      ) {
+        if (!timeoutId) {
+          setPage((prev) => prev + 1);
+          timeoutId = setTimeout(() => {
+            timeoutId = null;
+          }, 1000);
+        }
+      }
+    });
+
+    observer.observe(observerRef.current);
 
     return () => {
-      clearInterval(interval);
+      if (observerRef.current) observer.unobserve(observerRef.current);
+      clearInterval(intervalId);
+      intervalId = null;
     };
   }, []);
 
-  const fetchProducts = async (page) => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`/api/products?page=${page}&limit=6`);
-      const data = await res.data;
-      // intentional delay for loading effect
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (Array.isArray(data)) {
-        //set and add products
-        setProducts((prev) => [...prev, ...data]);
-        if (data.length < 6) setHasMore(false);
-      } else {
-        setHasMore(false);
-      }
-    } catch {
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Fetch page 1 when filters change
   useEffect(() => {
-    //check if user reach bottom of page and load more products
-    if (!hasMore || loading) return;
+    blockObserverRef.current = true;
+    setPage(1);
+    setProducts([]);
+    setHasMore(true);
 
-    const sentinel = document.getElementById("sentinel");
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          setPage((prev) => prev + 1);
-          fetchProducts(page);
-        }
-      },
-      { root: null, rootMargin: "100px", threshold: 1.0 }
+    const selectedRange = priceRanges.find(
+      (range) => range.label === priceRange
     );
 
-    observer.observe(sentinel);
+    const fetchFiltered = async () => {
+      loadingRef.current = true;
+      setLoading(true);
+      try {
+        const res = await axios.get(
+          `/api/products?category=${category}&series=${series.join(
+            ","
+          )}&sort=${sortOrder}&page=1&limit=6&minPrice=${
+            selectedRange.min
+          }&maxPrice=${selectedRange.max}&search=${searchTerm}`
+        );
+        const data = await res.data;
 
-    return () => observer.disconnect();
-  }, [hasMore, loading]);
+        setTotalProducts(data.total);
+        setHasMore(data.hasMore);
+        setProducts(data.products);
+        // console.log(
+        //   "fetching with sortorder=",
+        //   sortOrder,
+        //   ",page=",
+        //   page,
+        //   ",hasMore =",
+        //   hasMore,
+        //   ",series are =",
+        //   series,
+        //   ",category",
+        //   category,
+        //   ",pricerange=",
+        //   selectedRange.min,
+        //   selectedRange.max,
+        //   "seerch term=",
+        //   debouncedSearchTerm
+        // );
+      } finally {
+        loadingRef.current = false;
+        setLoading(false);
+        blockObserverRef.current = false;
+      }
+    };
 
-  const toggleCollection = (item) => {
-    if (item === "All") {
-      setCollectionFilter(["All"]);
-    } else {
-      setCollectionFilter((prev) => {
-        const withoutAll = prev.filter((i) => i !== "All");
-        return prev.includes(item)
-          ? withoutAll.filter((i) => i !== item)
-          : [...withoutAll, item];
-      });
-    }
-  };
+    fetchFiltered();
+  }, [sortOrder, category, series, priceRange, debouncedSearchTerm]);
+
+  // Fetch more when page increases (not page 1)
+  useEffect(() => {
+    if (page === 1) return;
+
+    const selectedRange = priceRanges.find(
+      (range) => range.label === priceRange
+    );
+
+    const fetchMore = async () => {
+      if (loadingRef.current || !hasMore) return;
+
+      loadingRef.current = true;
+      setLoading(true);
+      try {
+        const res = await axios.get(
+          `/api/products?category=${category}&series=${series.join(
+            ","
+          )}&sort=${sortOrder}&page=${page}&limit=6&minPrice=${
+            selectedRange.min
+          }&maxPrice=${selectedRange.max}&search=${debouncedSearchTerm}`
+        );
+        const data = await res.data;
+        // console.log(
+        //   "fetching with sortorder=",
+        //   sortOrder,
+        //   ",page=",
+        //   page,
+        //   ",hasMore =",
+        //   hasMore,
+        //   ",series are =",
+        //   series,
+        //   ",category",
+        //   category,
+        //   ",pricerange=",
+        //   selectedRange.min,
+        //   selectedRange.max,
+        //   "seerch term=",
+        //   debouncedSearchTerm
+        // );
+        setProducts((prev) => [...prev, ...data.products]);
+        setHasMore(data.hasMore);
+      } finally {
+        loadingRef.current = false;
+        setLoading(false);
+      }
+    };
+
+    fetchMore();
+  }, [page]);
 
   const clearAllFilters = () => {
     setSearchTerm("");
-    setSelectedCategory("All");
-    setCollectionFilter([]);
-    setPriceRange([MIN, MAX]);
+    setCategory("All");
+    setSeries(["All"]);
+    setSortOrder("default");
+    setPriceRange("All");
+    setProducts([]);
+    setPage(1);
+    setHasMore(true);
   };
 
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const name = product.name?.toString().toLowerCase() || "";
-      const desc = product.description?.toString().toLowerCase() || "";
-      const search = searchTerm.toLowerCase();
+  //handle series on change
+  const handleSeriesOnChange = (e, item) => {
+    const { checked } = e.target;
+    const value = item;
 
-      const matchesSearch = name.includes(search) || desc.includes(search);
-
-      const matchesCategory =
-        selectedCategory === "All" || product.category === selectedCategory;
-
-      const inPriceRange =
-        product.price >= priceRange[0] && product.price <= priceRange[1];
-
-      const inCollection =
-        collectionFilter.includes("All") ||
-        collectionFilter.length === 0 ||
-        (product.collection && collectionFilter.includes(product.collection));
-
-      return matchesSearch && matchesCategory && inPriceRange && inCollection;
+    setSeries((prev) => {
+      if (value === "All") {
+        return ["All"];
+      } else {
+        const filtered = prev.filter((s) => s !== "All");
+        if (checked) {
+          return [...filtered, value];
+        } else {
+          return filtered.filter((s) => s !== value);
+        }
+      }
     });
-  }, [products, searchTerm, selectedCategory, collectionFilter, priceRange]);
+  };
 
-  const sortedProducts = useMemo(() => {
-    const sorted = [...filteredProducts];
-    if (sortOrder === "lowToHigh") {
-      sorted.sort((a, b) => (a.newPrice || a.price) - (b.newPrice || b.price));
-    } else if (sortOrder === "highToLow") {
-      sorted.sort((a, b) => (b.newPrice || b.price) - (a.newPrice || a.price));
-    }
-    return sorted;
-  }, [filteredProducts, sortOrder]);
+  //debounce search term to prevent fetch on every click
+  useEffect(() => {
+    // console.log("hitted search term =", searchTerm);
+    const handler = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 1500);
 
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
+
+  //calculator for offers
   const calculateDiscount = (newPrice, price) => {
     return Math.round(((price - newPrice) / price) * 100);
   };
@@ -150,138 +244,106 @@ export default function ProductsPage() {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <div className={styles.heroImage}>
-          <Image
-            src={images[index]}
-            alt="hero image"
-            width={3000}
-            height={650}
-            quality={100}
-            priority
-            fetchPriority="high"
-            style={{
-              transition: "opacity 0.5s ease-in-out",
-              opacity: fade ? 1 : 0,
-            }}
-          />
+        <input
+          type="text"
+          placeholder="Search products..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className={styles.searchInput}
+        />
+
+        <div className={styles.categoryNav}>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              className={`${styles.categoryItem} ${
+                category === cat ? styles.active : ""
+              }`}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
 
-        <Marquee speed={50} gradient={false} className={styles.Marquee}>
-          <span> 10% OFF on Diamonds + 50% OFF on Making Charges.</span>{" "}
-          <span> 10% OFF on Diamonds + 50% OFF on Making Charges.</span>{" "}
-          <span> 10% OFF on Diamonds + 50% OFF on Making Charges.</span>{" "}
-          <span> 10% OFF on Diamonds + 50% OFF on Making Charges.</span>
-        </Marquee>
-        <h3 className={styles.pageHeading}>Our Products</h3>
-        <p>Discover amazing deals on premium diamond jewelry</p>
+        <div className={styles.filterControl}>
+          <span>
+            {totalProducts} product{totalProducts !== 1 && "s"} found
+          </span>
+          <div className={styles.filterButtons}>
+            <button onClick={clearAllFilters} className={styles.clearFilters}>
+              Reset Filters <Settings2 size={18} />
+            </button>
+            <button
+              onClick={() => setIsSidebarOpen((prev) => !prev)}
+              className={styles.toggleSidebar}
+            >
+              Filter
+            </button>
+          </div>
+        </div>
       </div>
+
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          {filteredProducts.length} product
-          {filteredProducts.length !== 1 && "s"} found
+        <aside
+          className={`${styles.sidebar} ${isSidebarOpen && styles.openSidebar}`}
+        >
           <div className={styles.filterGroup}>
-            <h4>Collection</h4>
-            {collections.map((item) => (
+            <h4>Sort By Price</h4>
+            {[
+              "default",
+              "newest",
+              "lowToHigh",
+              "highToLow",
+              "highestRating",
+            ].map((val) => (
+              <label key={val}>
+                <input
+                  type="radio"
+                  name="sortOrder"
+                  value={val}
+                  checked={sortOrder === val}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                />
+                <span>{val}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.filterGroup}>
+            <h4>Series</h4>
+            {serieses.map((item) => (
               <label key={item}>
                 <input
                   type="checkbox"
-                  checked={collectionFilter.includes(item)}
-                  onChange={() => toggleCollection(item)}
+                  checked={series.includes(item)}
+                  onChange={(e) => handleSeriesOnChange(e, item)}
                 />
                 {item}
               </label>
             ))}
           </div>
-          <h4>Price Range</h4>
-          <div className={styles.range}>
-            <Range
-              step={1000}
-              min={MIN}
-              max={MAX}
-              values={priceRange}
-              className={styles.range}
-              onChange={(values) => setPriceRange(values)}
-              renderTrack={({ props, children }) => {
-                const { key, ...restProps } = props;
-                return (
-                  <div key={key} {...restProps} className={styles.track}>
-                    {children}
-                  </div>
-                );
-              }}
-              renderThumb={({ props }) => {
-                const { key, ...restProps } = props;
-                return (
-                  <div key={key} {...restProps} className={styles.thumb} />
-                );
-              }}
-            />
-          </div>
-          <div className={styles.priceLabel}>
-            ₹{priceRange[0]} - ₹{priceRange[1]}
+          <div className={styles.filterGroup}>
+            <h4>Price Range</h4>
+            {priceRanges.map((range) => (
+              <label key={range.label}>
+                <input
+                  type="radio"
+                  name="priceRange"
+                  checked={priceRange === range.label}
+                  onChange={() => setPriceRange(range.label)}
+                />
+                {range.label}
+              </label>
+            ))}
           </div>
         </aside>
 
         <section className={styles.mainContent}>
-          <div className={styles.filters}>
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={styles.searchInput}
-            />
-            <div className={styles.dropDowns}>
-              <div className={styles.customSelectWrapper}>
-                <button className={styles.customSelectTrigger}>
-                  {selectedCategory}
-                </button>
-                <ul className={styles.customOptions}>
-                  {categories.map((cat) => (
-                    <li
-                      key={cat}
-                      className={styles.customOption}
-                      onClick={() => setSelectedCategory(cat)}
-                    >
-                      {cat}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className={styles.customSelectWrapper}>
-                <button className={styles.customSelectTrigger}>
-                  {sortOrder === "lowToHigh"
-                    ? "Price: Low to High"
-                    : sortOrder === "highToLow"
-                    ? "Price: High to Low"
-                    : "Sort By"}
-                </button>
-                <ul className={styles.customOptions}>
-                  <li onClick={() => setSortOrder("lowToHigh")}>
-                    Price: Low to High
-                  </li>
-                  <li onClick={() => setSortOrder("highToLow")}>
-                    Price: High to Low
-                  </li>
-                  <li onClick={() => setSortOrder("")}>Reset Sort</li>
-                </ul>
-              </div>
-              <div
-                onClick={clearAllFilters}
-                className={styles.customSelectWrapper}
-              >
-                <button className={styles.customSelectTrigger}>
-                  Hide Filters
-                </button>
-              </div>
-            </div>
-          </div>
-
           <div className={styles.productsGrid}>
-            {sortedProducts.length === 0 && !loading ? (
+            {products.length === 0 ? (
               <div className={styles.noMatch}>No products found.</div>
             ) : (
-              sortedProducts.map((product, idx) => {
+              products.map((product, idx) => {
                 const hasDiscount =
                   product.newPrice && product.newPrice < product.price;
                 const discountPercentage = hasDiscount
@@ -293,29 +355,74 @@ export default function ProductsPage() {
                     href={`/products/${product._id}`}
                     className={styles.productCard}
                   >
-                    <div className={styles.productImage}>
+                    <div className={styles.imageContainer}>
                       {hasDiscount && (
                         <div className={styles.offerBadge}>
                           {discountPercentage}% OFF
                         </div>
                       )}
                       <Image
-                        src={
-                          product.imageUrl ||
-                          "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
-                        }
+                        src={product.imageUrl || "/image/imageFail.jpg"}
                         alt={product.name}
                         width={400}
                         height={400}
                       />
+                      <div className={styles.hoverActions}>
+                        <button
+                          className={styles.actionButton}
+                          onClick={() => onToggleWishlist(product.id)}
+                          aria-label="Add to wishlist"
+                        >
+                          <Heart size={18} />
+                        </button>
+                        <button
+                          className={styles.actionButton}
+                          onClick={() => onQuickView(product.id)}
+                          aria-label="Quick view"
+                        >
+                          <Eye size={18} />
+                        </button>
+                      </div>
+                      <button
+                        className={`${styles.quickAddButton} ${
+                          product.inStock !== false ? "" : styles.disabled
+                        }`}
+                        onClick={() =>
+                          product.inStock && onAddToCart(product.id)
+                        }
+                        disabled={!product.inStock}
+                      >
+                        <ShoppingCart size={16} />
+                        {product.inStock !== false
+                          ? "Add to Cart"
+                          : "Out of Stock"}
+                      </button>
                     </div>
 
                     <div className={styles.productInfo}>
                       <p className={styles.pName}>{product.name}</p>
                       <p className={styles.detail}>{product.category}</p>
-                      <span className={styles.collection}>
-                        {product.collection}
-                      </span>
+                      <span className={styles.series}>{product.series}</span>
+                      <div className={styles.rating}>
+                        <div className={styles.stars}>
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                              key={i}
+                              size={14}
+                              className={
+                                i < Math.floor(product.rating)
+                                  ? styles.starFilled
+                                  : i < product.rating
+                                  ? styles.starHalf
+                                  : styles.starEmpty
+                              }
+                            />
+                          ))}
+                        </div>
+                        <span className={styles.reviewCount}>
+                          ({product.reviewCount})
+                        </span>
+                      </div>
                       <div className={styles.productPrice}>
                         <span className={styles.newPrice}>
                           MRP : ₹{" "}
@@ -334,20 +441,14 @@ export default function ProductsPage() {
               })
             )}
           </div>
-          <div id="sentinel" />
-          {loading && (
-            <div className={styles.loadingProductCtn}>
-              <div className={styles.loadingProduct} />
-            </div>
-          )}
+          <div ref={observerRef} />
+          {loading && hasMore && <Loader />}
+          <div className={styles.moreSimiler}>
+            <h4 className={styles.heading}>Related Products</h4>
+            <FeaturedProducts />
+          </div>
         </section>
       </div>
-      {!hasMore && (
-        <div className={styles.moreSimiler}>
-          <h4 className={styles.heading}>Related Products</h4>
-          <FeaturedProducts />
-        </div>
-      )}
     </div>
   );
 }

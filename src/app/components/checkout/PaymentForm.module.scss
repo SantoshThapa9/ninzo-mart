@@ -1,0 +1,89 @@
+.paymentContainer {
+  max-width: 600px;
+  margin: 0 auto;
+  border-radius: 8px;
+
+  h2 {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    text-align: center;
+  }
+}
+
+.addressSummary {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border-radius: 6px;
+
+  strong {
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  div {
+    margin: 0.25rem 0;
+  }
+}
+
+.paymentSummary {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border-radius: 6px;
+  text-align: center;
+
+  p {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin: 0;
+  }
+}
+
+.paymentOptions {
+  margin: 2rem 0;
+}
+
+.paymentOption {
+  display: flex;
+  align-items: flex-start;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: #999;
+  }
+
+  &.active {
+    border-color: #1976d2;
+    background-color: #f0f7ff;
+    color: black;
+  }
+
+  input[type="radio"] {
+    margin-right: 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .optionContent {
+    strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+  }
+}
+
+.errorMessage {
+  color: #d32f2f;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  background-color: #fde8e8;
+  border-radius: 4px;
+  text-align: center;
+}

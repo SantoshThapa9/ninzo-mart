@@ -3,12 +3,12 @@
 import { Provider } from "react-redux";
 import { useEffect, useState } from "react";
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
-import { persistStore, persistReducer } from "redux-persist";
+import { persistStore, persistReducer, Persistor } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 import cartReducer from "./cartSlice";
 import themeReducer, { initializeTheme } from "./SliceTheme";
-import Loader from "@/app/components/loader/loader";
 import authReducer from "./authSlice";
+import Loader from "@/app/components/loader/loader";
 import { PersistGate } from "redux-persist/integration/react";
 import {
   FLUSH,
@@ -19,11 +19,21 @@ import {
   REGISTER,
 } from "redux-persist";
 
+// --- Types
+import { ReactNode } from "react";
+import { Store } from "redux";
+
+interface ReduxProviderProps {
+  children: ReactNode;
+}
+
 const rootReducer = combineReducers({
   theme: themeReducer,
   auth: authReducer,
   cart: cartReducer,
 });
+
+export type RootState = ReturnType<typeof rootReducer>;
 
 const persistConfig = {
   key: "root",
@@ -43,16 +53,17 @@ function createStore() {
         },
       }),
   });
+
   return store;
 }
 
-export function ReduxProvider({ children }) {
-  const [store, setStore] = useState();
-  const [persistor, setPersistor] = useState();
+export function ReduxProvider({ children }: ReduxProviderProps) {
+  const [store, setStore] = useState<ReturnType<typeof createStore>>();
+  const [persistor, setPersistor] = useState<Persistor>();
 
   useEffect(() => {
     const newStore = createStore();
-    const newPersistor = persistStore(newStore, null, () => {
+    const newPersistor = persistStore(newStore, undefined, () => {
       newStore.dispatch(initializeTheme());
     });
     setStore(newStore);

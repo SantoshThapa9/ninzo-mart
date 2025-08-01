@@ -1,22 +1,22 @@
 import "./globals.scss";
 import dynamic from "next/dynamic";
 import Navigation from "./components/Navigation";
-import { Roboto } from "next/font/google";
-import { Dancing_Script } from "next/font/google";
+import { Roboto, Dancing_Script } from "next/font/google";
+import { ReactNode } from "react";
 import { ReduxProvider } from "../store/ReduxProvider";
 const Chatbot = dynamic(() => import("./components/Chatbot"));
 const Footer = dynamic(() => import("./components/Footer"));
 
 const dancing = Dancing_Script({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
   variable: "--font-dancing",
   display: "swap",
 });
 
 const roboto = Roboto({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "700"],
   display: "swap",
   variable: "--font-roboto",
 });
@@ -29,18 +29,14 @@ export const metadata = {
     "e-commerce, online shopping, best deals, fast shipping, modern store, Santosh Thapa, affordable products",
   author: "Santosh Thapa",
   creator: "Santosh Thapa",
-
   robots: "index, follow",
 };
-
-export default function RootLayout({ children }) {
+interface RootLayoutProps {
+  children: ReactNode;
+}
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html
-      suppressHydrationWarning
-      lang="en"
-      className={`${roboto.variable} ${dancing.variable}`}
-      data-scroll-behavior="smooth"
-    >
+    <html lang="en" className={`${roboto.variable} ${dancing.variable}`}>
       <body>
         <ReduxProvider>
           <Navigation />

@@ -1,0 +1,103 @@
+.checkoutContainer {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.stepperContainer {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3rem;
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #e0e0e0;
+    z-index: 1;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+
+  &.active {
+    .stepNumber {
+      background-color: var(--accent-color2);
+      color: white;
+    }
+
+    .stepLabel {
+      color: var(--accent-color2);
+      font-weight: 600;
+      opacity: 0.8;
+    }
+  }
+
+  &.completed {
+    .stepNumber {
+      background-color: var(--accent-color);
+      color: white;
+    }
+
+    .stepLabel {
+      color: var(--accent-color);
+    }
+  }
+}
+
+.stepNumber {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #fff;
+  border: 2px solid #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  margin-bottom: 8px;
+  transition: all 0.3s ease;
+}
+
+.stepLabel {
+  font-size: clamp(0.7rem, 2vw, 1rem);
+  color: #666;
+  transition: all 0.3s ease;
+}
+
+.formContainer {
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.navigation {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
+.backButton {
+  padding: 0.5rem 1.5rem;
+  background-color: transparent;
+  border: 1px solid #1a73e8;
+  color: #1a73e8;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background-color: rgba(26, 115, 232, 0.1);
+  }
+}

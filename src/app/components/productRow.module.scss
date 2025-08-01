@@ -13,7 +13,6 @@
   }
 
   .productCard {
-    flex: 0 0 auto;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -28,19 +27,20 @@
     }
 
     h4 {
-      font-weight: 600;
-      font-size: 1rem;
+      font-weight: bold;
+      font-size: clamp(0.9rem, 2vw, 1rem);
       margin-top: 0.5rem;
+      height: 40px;
     }
     span {
       opacity: 0.9;
     }
     .category {
-      color: var(--accent-color2);
+      color: rgb(0, 136, 214);
     }
     p {
-      font-weight: 700;
-      font-size: 1rem;
+      font-weight: bold;
+      font-size: clamp(0.9rem, 2vw, 1rem);
       margin-top: 1rem;
     }
   }

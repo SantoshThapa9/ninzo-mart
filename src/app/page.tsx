@@ -11,9 +11,19 @@ import Button from "@/app/components/button/button";
 const FeaturedProducts = dynamic(() => import("./components/productRow"));
 import clsx from "clsx";
 import pStyles from "@/app/components/productRow.module.scss";
+import axios from "axios";
+import {
+  FaShippingFast,
+  FaMedal,
+  FaGem,
+  FaLock,
+  FaUsers,
+  FaHandshake,
+} from "react-icons/fa";
+
 export default function Home() {
   const navItems = ["Rings", "Necklaces", "Earrings"];
-
+  const [newProducts, setNewProducts] = useState<any[]>([]);
   const shapes = [
     { name: "Round", img: "/photos/shapes/round.webp" },
     { name: "Peer", img: "/photos/shapes/pear.webp" },
@@ -62,27 +72,34 @@ export default function Home() {
 
   const features = [
     {
-      image: "https://images.unsplash.com/photo-1742402983116-190c24ecc181",
-      title: "Certified Diamonds",
-      desc: "Authenticity and quality you can trust.",
+      icon: <FaShippingFast size={30} />,
+      title: "Fast Delivery",
+      desc: "Get your jewelry delivered swiftly and safely.",
     },
     {
-      image:
-        "https://plus.unsplash.com/premium_photo-1664288966397-1888544fadd7",
-      title: "Luxury Packaging",
-      desc: "Elegant wrapping for special moments.",
+      icon: <FaMedal size={30} />,
+      title: "Certified Quality",
+      desc: "Every piece is certified for authenticity.",
     },
     {
-      image:
-        "https://plus.unsplash.com/premium_photo-1676057875345-e49ca1c10dee",
-      title: "Insured Shipping",
-      desc: "Fast, safe & insured delivery.",
+      icon: <FaGem size={30} />,
+      title: "Exclusive Designs",
+      desc: "Handcrafted, limited-edition collections.",
     },
     {
-      image:
-        "https://plus.unsplash.com/premium_photo-1733699160085-64fd24e996e9",
-      title: "Lifetime Exchange",
-      desc: "Forever assurance with every piece.",
+      icon: <FaLock size={30} />,
+      title: "Secure Payments",
+      desc: "Your transactions are safe and encrypted.",
+    },
+    {
+      icon: <FaUsers size={30} />,
+      title: "Customer Support",
+      desc: "24/7 dedicated support to assist you.",
+    },
+    {
+      icon: <FaHandshake size={30} />,
+      title: "Satisfaction Guarantee",
+      desc: "We stand behind every product you buy.",
     },
   ];
 
@@ -91,6 +108,7 @@ export default function Home() {
   const images = ["/hero1.webp", "/hero2.webp"];
 
   useEffect(() => {
+    getNewProducts();
     const interval = setInterval(() => {
       setFade(false);
       setTimeout(() => {
@@ -104,50 +122,12 @@ export default function Home() {
     };
   }, []);
 
-  const featuredProducts = [
-    {
-      id: "f1",
-      name: "Elegant Diamond Ring",
-      subTitle: "Sparkle with timeless beauty",
-      img: "https://images.unsplash.com/photo-1605100804567-1ffe942b5cd6",
-      price: 95000,
-    },
-    {
-      id: "f2",
-      name: "Classic Diamond Necklace",
-      subTitle: "Perfect blend of elegance and class",
-      img: "https://images.unsplash.com/photo-1581344947734-faed9fc80bf9",
-      price: 185000,
-    },
-    {
-      id: "f3",
-      name: "Stylish Earrings",
-      subTitle: "Minimal yet stunning look",
-      img: "https://images.unsplash.com/photo-1724937798223-720f8956cb12",
-      price: 45000,
-    },
-    {
-      id: "f4",
-      name: "Delicate Bracelet",
-      subTitle: "Graceful touch for your wrist",
-      img: "https://images.unsplash.com/photo-1639065643006-e217c4fee12e",
-      price: 70000,
-    },
-    {
-      id: "f5",
-      name: "Luxury Pendant",
-      subTitle: "Statement piece for any occasion",
-      img: "https://images.unsplash.com/photo-1724937721228-f7bf3df2a4d8",
-      price: 85000,
-    },
-    {
-      id: "f6",
-      name: "Luxury Ring",
-      subTitle: "Bold and refined design",
-      img: "https://plus.unsplash.com/premium_photo-1678749105251-b15e8fd164bf",
-      price: 78000,
-    },
-  ];
+  const getNewProducts = async () => {
+    const res = await axios.get("/api/products?sort=newest");
+    const data = await res.data.products;
+    // console.log(data);
+    setNewProducts(data);
+  };
 
   return (
     <main className={styles.page}>
@@ -175,9 +155,9 @@ export default function Home() {
             <Image
               src={images[index]}
               alt="hero image"
-              height={720}
-              width={1280}
-              quality={90}
+              width={1920}
+              height={1080}
+              quality={100}
               fetchPriority="high"
               priority
               style={{
@@ -249,40 +229,37 @@ export default function Home() {
           <section
             className={clsx(pStyles.featuredProducts99, styles.newArrivals)}
           >
-            <Link href="/products">
-              <div className={pStyles.productRow}>
-                {featuredProducts.map(({ id, name, subTitle, img, price }) => (
-                  <div
-                    key={id}
-                    className={clsx(pStyles.productCard, styles.card)}
-                  >
+            <div className={pStyles.productRow}>
+              {newProducts.map((p, idx) => (
+                <div
+                  key={idx}
+                  className={clsx(pStyles.productCard, styles.card)}
+                >
+                  <Link href={`/products/${p._id}`}>
                     <div>
-                      <Image src={img} alt={name} width={400} height={400} />
+                      <Image
+                        src={p.imageUrl}
+                        alt={p.name}
+                        width={400}
+                        height={400}
+                      />
                     </div>
 
-                    <h4>{name}</h4>
-                    <span>{subTitle}</span>
-                    <p>MRP: ₹ {price}.00</p>
-                  </div>
-                ))}
-              </div>
-            </Link>
+                    <h4>{p.name}</h4>
+                    <span>{p.series}</span>
+                    <p>MRP: ₹{p.newPrice || p.price}.00</p>
+                  </Link>
+                </div>
+              ))}
+            </div>
           </section>
         </div>
         <section className={styles.featuresSection}>
           <h2 className={styles.sectionTitle}>Why Choose Us?</h2>
           <div className={styles.featuresGrid}>
-            {features.map(({ image, title, desc }) => (
+            {features.map(({ icon, title, desc }) => (
               <div key={title} className={styles.featureCard}>
-                <div className={styles.imageWrapper}>
-                  <Image
-                    width={400}
-                    height={400}
-                    src={image}
-                    alt={title}
-                    className={styles.featureImage}
-                  />
-                </div>
+                <div className={styles.iconWrapper}>{icon}</div>
                 <div className={styles.featureContent}>
                   <h3 className={styles.featureTitle}>{title}</h3>
                   <p className={styles.featureDesc}>{desc}</p>

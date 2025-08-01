@@ -53,31 +53,31 @@ export default function Navigation() {
     },
   ];
 
-  useEffect(() => {
-    if (
-      pathname === "/admin" ||
-      pathname === "/contact" ||
-      pathname === "/login"
-    ) {
-      if (theme !== "light") {
-        dispatch(toggleTheme());
-      }
-    }
-  }, [pathname, theme, dispatch]);
+  // useEffect(() => {
+  //   if (
+  //     pathname === "/admin" ||
+  //     pathname === "/contact" ||
+  //     pathname === "/login"
+  //   ) {
+  //     if (theme !== "light") {
+  //       dispatch(toggleTheme());
+  //     }
+  //   }
+  // }, [pathname, theme, dispatch]);
 
-  const handleMui = () => {
-    if (
-      pathname === "/admin" ||
-      pathname === "/contact" ||
-      pathname === "/login"
-    ) {
-      Swal.fire({
-        icon: "info",
-        title: "Theme Locked",
-        text: "You cannot change theme on the Form page.",
-      });
-    }
-  };
+  // const handleMui = () => {
+  //   if (
+  //     pathname === "/admin" ||
+  //     pathname === "/contact" ||
+  //     pathname === "/login"
+  //   ) {
+  //     Swal.fire({
+  //       icon: "info",
+  //       title: "Theme Locked",
+  //       text: "You cannot change theme on the Form page.",
+  //     });
+  //   }
+  // };
   const handleLogout = () => {
     dispatch(logout());
     Swal.fire({
@@ -127,7 +127,7 @@ export default function Navigation() {
 
             <button
               onClick={() => {
-                handleMui();
+                // handleMui();
                 dispatch(toggleTheme());
               }}
               className={styles.themeToggle}
@@ -173,7 +173,7 @@ export default function Navigation() {
           onClick={() => {
             setSidebarOpen(false);
             dispatch(toggleTheme());
-            handleMui();
+            // handleMui();
           }}
         >
           {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />} Theme

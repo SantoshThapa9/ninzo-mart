@@ -15,31 +15,40 @@ import Button from "@/app/components/button/button";
 import pStyles from "@/app/components/productRow.module.scss";
 import Swal from "sweetalert2";
 import axios from "axios";
+
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
   const [products, setProducts] = useState([]);
+  const [error, setError] = useState();
   const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
-  useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const response = await axios.get(`/api/products/${params.id}`);
-        const data = await response.data;
 
-        setProduct(data);
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (params.id) {
-      fetchProduct();
+  const fetchProduct = async () => {
+    try {
+      setLoading(true);
+      const specificProduct = await axios.get(`/api/products/${params.id}`);
+      const data = await specificProduct.data;
+      setProduct(data);
+      const relatedProducts = await axios.get(
+        `/api/products?category=${data.category}`
+      );
+      const relatedProductsData = await relatedProducts.data;
+      setRelatedProducts(relatedProductsData.products);
+    } catch (e) {
+      setError(e?.response?.data?.error);
+    } finally {
+      setLoading(false);
     }
-  }, [params.id]);
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    fetchProduct();
+  }, []);
 
   const handleDelete = async () => {
     Swal.fire({
@@ -69,14 +78,12 @@ export default function ProductDetailPage() {
       text: `${newItem.name} Added to Cart Successfully`,
     });
   };
+  const handleBuyNow = (item) => {};
   const getProducts = async () => {
     const res = await axios.get("/api/products");
     const data = await res.data;
-    setProducts(data);
+    setProducts(data.products);
   };
-  useEffect(() => {
-    getProducts();
-  }, []);
 
   const favProducts = () => {
     const categoryProducts = products.filter(
@@ -100,31 +107,22 @@ export default function ProductDetailPage() {
   if (!product) {
     return (
       <div className={styles.error}>
-        <h2>Product Not Found</h2>
+        <h2>{error}</h2>
         <p>The product you are looking for does not exist.</p>
-        <Link href="/products" className={styles.backButton}>
-          Back to Products
-        </Link>
       </div>
     );
   }
 
   return (
     <div className={styles.container}>
-      <Link href="/products" className={styles.back}>
-        <IoIosArrowBack /> Back to Products
-      </Link>
-
       <div className={styles.productDetail}>
         <div className={styles.imageContainer}>
           <Image
-            src={
-              product.imageUrl ||
-              "https://images.unsplash.com/photo-1594322436404-5a0526db4d13"
-            }
+            src={product.imageUrl || "/image/imageFail.jpg"}
             alt={product.name || "product image"}
-            width={500}
-            height={500}
+            width={400}
+            height={400}
+            priority
           />
         </div>
 
@@ -133,7 +131,10 @@ export default function ProductDetailPage() {
             <h4 className={styles.productName}>{product.name}</h4>
             <span className={styles.category}>{product.category}</span>
             <span className={styles.collection}>{product.collection}</span>
-            <div className={styles.price}>MRP : ₹{product.price}</div>
+            <div className={styles.price}>
+              MRP :<span>₹{product.price}</span>
+              <span className={styles.newPrice}>{product.newPrice}</span>
+            </div>
           </div>
 
           <div className={styles.description}>
@@ -162,7 +163,14 @@ export default function ProductDetailPage() {
             <Button onClick={() => addToCartHandler(product)}>
               Add to Cart
             </Button>
-            <Button variant="outlined">Buy Now</Button>
+            {product.inStock ? (
+              <Button onClick={handleBuyNow(product)} variant="outlined">
+                Buy Now
+              </Button>
+            ) : (
+              <Button variant="outlined">Out of Stock</Button>
+            )}
+
             <Button variant="outlined">
               Favourite <IoMdHeartEmpty />
             </Button>
@@ -177,29 +185,32 @@ export default function ProductDetailPage() {
       <div className={styles.moreSimiler}>
         <h4 className={styles.heading}>You May Also Like</h4>
         <section className={pStyles.productRow}>
-          {favProducts().map((p) => (
-            <Link
-              href={`/products/${p._id}`}
-              key={p._id}
-              className={pStyles.productCard}
-            >
-              <div>
-                <Image
-                  src={
-                    p.imageUrl ||
-                    "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
-                  }
-                  alt={p.name}
-                  width={400}
-                  height={400}
-                />
-              </div>
-              <h4>{p.name}</h4>
-              <span>{p.collection}</span>
-              <span className={pStyles.category}>{p.category}</span>
-              <p>MRP: ₹ {p.price}.00</p>
-            </Link>
-          ))}
+          {Array.isArray(products) &&
+            relatedProducts
+              .filter((p) => p._id !== product._id)
+              .map((p) => (
+                <Link
+                  href={`/products/${p._id}`}
+                  key={p._id}
+                  className={pStyles.productCard}
+                >
+                  <div>
+                    <Image
+                      src={
+                        p.imageUrl ||
+                        "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b"
+                      }
+                      alt={p.name}
+                      width={400}
+                      height={400}
+                    />
+                  </div>
+                  <h4>{p.name}</h4>
+                  <span>{p.collection}</span>
+                  <span className={pStyles.category}>{p.category}</span>
+                  <p>MRP: ₹ {p.price}.00</p>
+                </Link>
+              ))}
         </section>
       </div>
     </div>

@@ -1,25 +1,19 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongoClient";
 import products from "@/data/products";
+import connectDB from "@/lib/mongoose";
+import Product from "@/models/Product";
 
 export async function POST() {
   try {
-    const client = await clientPromise;
-    const db = client.db("Geer");
-    const collection = db.collection("Products");
+    await connectDB();
 
-    // Fetch existing product names
-    const existing = await collection
-      .find({}, { projection: { name: 1 } })
-      .toArray();
+    const existing = await Product.find({}, "name").lean();
     const existingNames = new Set(existing.map((p) => p.name));
 
-    // Filter out duplicates
     const newProducts = products.filter((p) => !existingNames.has(p.name));
 
-    // Insert new products
-    if (newProducts.length > 0) {
-      await collection.insertMany(newProducts);
+    if (newProducts.length) {
+      await Product.insertMany(newProducts);
     }
 
     return NextResponse.json({
