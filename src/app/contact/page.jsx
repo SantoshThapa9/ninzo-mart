@@ -1,16 +1,7 @@
 "use client";
 import { useState } from "react";
 import Swal from "sweetalert2";
-import {
-  Box,
-  Button,
-  TextField,
-  Select,
-  MenuItem,
-  InputLabel,
-  FormControl,
-  Typography,
-} from "@mui/material";
+import styles from "@/app/components/styles/Form.module.scss";
 
 const ContactForm = () => {
   const [formData, setFormData] = useState({
@@ -46,103 +37,91 @@ const ContactForm = () => {
     });
     Swal.fire({
       icon: "success",
-      title: "success",
+      title: "Success",
       text: "Your inquiry has been sent!",
     });
   };
 
   return (
-    <Box
-      component="section"
-      sx={{
-        maxWidth: 600,
-        mx: "auto",
-        p: 3,
-        borderRadius: 2,
-      }}
-    >
-      <Typography variant="h4" gutterBottom>
-        Contact Us
-      </Typography>
-      <Typography variant="body1" gutterBottom>
+    <section className={styles.container}>
+      <h2 className={styles.title}>Contact Us</h2>
+      <p className={styles.description}>
         We'd love to help you find the perfect piece.
-      </Typography>
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-      >
-        <TextField
-          label="Name"
-          name="name"
-          value={formData.name}
-          onChange={handleChange}
-          placeholder="Your full name"
-          required
-          fullWidth
-        />
+      </p>
 
-        <TextField
-          label="Email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          placeholder="you@example.com"
-          required
-          fullWidth
-          type="email"
-        />
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.formGroup}>
+          <input
+            type="text"
+            name="name"
+            placeholder="Your full name"
+            value={formData.name}
+            onChange={handleChange}
+            required
+            className={styles.input}
+          />
+        </div>
 
-        <TextField
-          label="Phone"
-          name="phone"
-          value={formData.phone}
-          onChange={handleChange}
-          placeholder="Mobile number"
-          fullWidth
-          type="tel"
-          required
-        />
+        <div className={styles.formGroup}>
+          <input
+            type="email"
+            name="email"
+            placeholder="you@example.com"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className={styles.input}
+          />
+        </div>
 
-        <FormControl required fullWidth>
-          <InputLabel id="interest-label">I'm Interested In</InputLabel>
-          <Select
-            labelId="interest-label"
-            id="interest"
+        <div className={styles.formGroup}>
+          <input
+            type="tel"
+            name="phone"
+            placeholder="Mobile number"
+            value={formData.phone}
+            onChange={handleChange}
+            required
+            className={styles.input}
+          />
+        </div>
+
+        <div className={styles.formGroup}>
+          <select
             name="interest"
             value={formData.interest}
             onChange={handleChange}
             required
-            label="I'm Interested In"
+            className={styles.input}
           >
-            <MenuItem value="">
-              <em>Select an option</em>
-            </MenuItem>
+            <option value="" className={styles.optionPlaceholder}>
+              Select an option
+            </option>
             {interests.map((item, idx) => (
-              <MenuItem key={idx} value={item}>
+              <option key={idx} value={item}>
                 {item}
-              </MenuItem>
+              </option>
             ))}
-          </Select>
-        </FormControl>
+          </select>
+        </div>
 
-        <TextField
-          label="Message"
-          name="message"
-          value={formData.message}
-          onChange={handleChange}
-          placeholder="Tell us what you're looking for..."
-          multiline
-          rows={4}
-          required
-          fullWidth
-        />
+        <div className={styles.formGroup}>
+          <textarea
+            name="message"
+            placeholder="Tell us what you're looking for..."
+            value={formData.message}
+            onChange={handleChange}
+            rows={4}
+            required
+            className={styles.textareaField}
+          />
+        </div>
 
-        <Button type="submit" variant="contained">
+        <button type="submit" className={styles.button}>
           Send Inquiry
-        </Button>
-      </Box>
-    </Box>
+        </button>
+      </form>
+    </section>
   );
 };
 

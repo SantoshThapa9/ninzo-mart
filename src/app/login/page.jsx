@@ -76,10 +76,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 // import { useAuth } from "@/contexts/AuthContext";
-import styles from "./LoginForm.module.scss";
+import styles from "@/app/components/styles/Form.module.scss";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import Swal from "sweetalert2";
 import axios from "axios";
+import clsx from "clsx";
+
 export default function SignupPage() {
   const dispatch = useDispatch();
 
@@ -175,7 +177,7 @@ export default function SignupPage() {
           </p>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit} noValidate className={styles.form}>
           {error && <div className={styles.errorMessage}>{error}</div>}
 
           <div className={styles.formGroup}>
@@ -189,8 +191,7 @@ export default function SignupPage() {
               placeholder="Enter your full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={styles.input}
-              // required
+              className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>
 
@@ -205,12 +206,11 @@ export default function SignupPage() {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={styles.input}
-              // required
+              className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>
 
-          <div className={styles.formGroup}>
+          <div className={styles.formGroup} style={{ position: "relative" }}>
             <label htmlFor="password" className={styles.label}>
               Password
             </label>
@@ -221,8 +221,7 @@ export default function SignupPage() {
               placeholder="Create a password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={styles.input}
-              // required
+              className={clsx(styles.input, styles.inputWithIcon)}
             />
             <button
               type="button"
@@ -245,8 +244,7 @@ export default function SignupPage() {
               placeholder="Confirm your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={styles.input}
-              // required
+              className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>
 

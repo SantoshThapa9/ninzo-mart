@@ -1,0 +1,160 @@
+.container {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border-radius: 8px;
+  color: var(--text-color);
+}
+
+.card {
+  padding: 1.5rem;
+}
+
+.header {
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--accent-color);
+}
+
+.description {
+  font-size: 1rem;
+  color: var(--text-color2);
+  margin-bottom: 1rem;
+}
+
+.form {
+  width: 100%;
+}
+
+.formGroup {
+  margin-bottom: 1.25rem;
+  position: relative;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-color2);
+}
+
+.input {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  font-size: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  outline: none;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+.inputWithIcon {
+  padding-left: 40px;
+}
+.input:focus {
+  border-color: var(--accent-color);
+  background-color: var(--background-color2);
+}
+
+.textareaField {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  font-size: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.textareaField:focus {
+  border-color: var(--accent-color);
+  background-color: var(--background-color2);
+}
+
+.button {
+  width: 100%;
+  background-color: var(--accent-color);
+  color: var(--text-color);
+  padding: 0.75rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.button:hover {
+  background-color: var(--accent-color2);
+}
+
+.errorMessage {
+  background-color: rgba(216, 0, 12, 0.3);
+  color: #d8000c;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 0.8rem;
+  top: 70%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-color2);
+}
+
+.optionPlaceholder {
+  color: var(--text-color2);
+}
+
+.footerText {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-color2);
+}
+
+.footerLink {
+  color: var(--accent-color);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.icon {
+  position: absolute;
+  left: 0.8rem;
+  top: 70%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.buttonGroup {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.outlineButton {
+  background-color: transparent;
+  color: var(--accent-color);
+  border: 2px solid var(--accent-color);
+}
+
+.outlineButton:hover {
+  background-color: var(--accent-color);
+  color: var(--text-color);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}

@@ -5,16 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import Swal from "sweetalert2";
 import axios from "axios";
-import {
-  Box,
-  Button,
-  TextField,
-  Select,
-  MenuItem,
-  InputLabel,
-  FormControl,
-  Typography,
-} from "@mui/material";
+import styles from "@/app/components/styles/Form.module.scss";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -62,6 +53,7 @@ export default function AdminPage() {
   if (!isAuthenticated) {
     return null;
   }
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -83,9 +75,10 @@ export default function AdminPage() {
 
       Swal.fire({
         icon: "success",
-        title: "success",
+        title: "Success",
         text: `Item ${response.data.name} Added Successfully`,
       });
+
       setFormData({
         name: "",
         price: "",
@@ -118,123 +111,113 @@ export default function AdminPage() {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        width: "100%",
-      }}
-    >
-      <Box component="section" sx={{ maxWidth: 600, mx: "auto", p: 3 }}>
-        <Typography variant="h4" gutterBottom>
-          Welcome Admin
-        </Typography>
-        <Typography variant="body1" gutterBottom>
-          Add a new product to the store
-        </Typography>
+    <section className={styles.container}>
+      <h1 className={styles.title}>Welcome Admin</h1>
+      <p className={styles.description}>Add a new product to the store</p>
 
-        <Box
-          component="form"
-          onSubmit={handleSubmit}
-          sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-        >
-          <TextField
-            label="Product Name"
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.formGroup}>
+          <input
+            type="text"
             name="name"
+            placeholder="Product Name"
             value={formData.name}
             onChange={handleInputChange}
             required
-            placeholder="Enter product name"
-            fullWidth
+            className={styles.input}
           />
+        </div>
 
-          <TextField
-            label="Price in ₹"
-            name="price"
+        <div className={styles.formGroup}>
+          <input
             type="number"
+            name="price"
+            placeholder="Price in ₹"
             value={formData.price}
             onChange={handleInputChange}
             required
-            placeholder="0.00"
-            fullWidth
-            inputProps={{ min: 0, step: 1000, max: 10000000 }}
+            min={0}
+            step={1000}
+            max={10000000}
+            className={styles.input}
           />
+        </div>
 
-          <TextField
-            label="Image URL"
-            name="imageUrl"
+        <div className={styles.formGroup}>
+          <input
             type="url"
+            name="imageUrl"
+            placeholder="Image URL"
             value={formData.imageUrl}
             onChange={handleInputChange}
             required
-            placeholder="Image link"
-            fullWidth
+            className={styles.input}
           />
+        </div>
 
-          <FormControl fullWidth>
-            <InputLabel id="category-label">Category</InputLabel>
-            <Select
-              labelId="category-label"
-              name="category"
-              value={formData.category}
-              onChange={handleInputChange}
-              label="Category"
-            >
-              {categories.map((category) => (
-                <MenuItem key={category} value={category}>
-                  {category}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+        <div className={styles.formGroup}>
+          <select
+            name="category"
+            value={formData.category}
+            onChange={handleInputChange}
+            required
+            className={styles.input}
+          >
+            <option value="" className={styles.optionPlaceholder}>
+              Select Category
+            </option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <FormControl required fullWidth>
-            <InputLabel id="series-label">series</InputLabel>
-            <Select
-              labelId="series-label"
-              name="series"
-              value={formData.series}
-              onChange={handleInputChange}
-              label="series"
-            >
-              {series.map((series) => (
-                <MenuItem key={series} value={series}>
-                  {series}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+        <div className={styles.formGroup}>
+          <select
+            name="series"
+            value={formData.series}
+            onChange={handleInputChange}
+            required
+            className={styles.input}
+          >
+            <option value="" className={styles.optionPlaceholder}>
+              Select Series
+            </option>
+            {series.map((serie) => (
+              <option key={serie} value={serie}>
+                {serie}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <TextField
-            label="Description"
+        <div className={styles.formGroup}>
+          <textarea
             name="description"
+            placeholder="Enter product description"
             value={formData.description}
             onChange={handleInputChange}
-            placeholder="Enter product description"
-            multiline
             rows={4}
-            fullWidth
+            className={styles.textareaField}
           />
+        </div>
 
-          <Box sx={{ display: "flex", gap: 2 }}>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={loading}
-              fullWidth
-            >
-              {loading ? "Adding Product..." : "Add Product"}
-            </Button>
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={() => router.push("/products")}
-              fullWidth
-            >
-              Cancel
-            </Button>
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+        <div className={styles.buttonGroup}>
+          <button type="submit" className={styles.button} disabled={loading}>
+            {loading ? "Adding Product..." : "Add Product"}
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.button} ${styles.outlineButton}`}
+            onClick={() => router.push("/products")}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
