@@ -23,7 +23,7 @@ import {
 
 export default function Home() {
   const navItems = ["Rings", "Necklaces", "Earrings"];
-  const [newProducts, setNewProducts] = useState<any[]>([]);
+  const [newProducts, setNewProducts] = useState([]);
   const shapes = [
     { name: "Round", img: "/photos/shapes/round.webp" },
     { name: "Peer", img: "/photos/shapes/pear.webp" },

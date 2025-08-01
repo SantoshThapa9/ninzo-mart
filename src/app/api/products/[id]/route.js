@@ -3,7 +3,7 @@ import Product from "@/models/Product";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
-export async function GET(req: NextRequest, { params }: any) {
+export async function GET(req, { params }) {
   try {
     const { id } = await params;
 
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest, { params }: any) {
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: any) {
+export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
 

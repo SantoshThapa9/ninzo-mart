@@ -96,17 +96,17 @@ export default function SignupPage() {
 
   const validPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
 
-  const resetProducts = async (): Promise<void> => {
+  const resetProducts = async () => {
     try {
       const res = await axios.post("/api/products/seed");
       Swal.fire("Done!", `${res.data.count} products added.`, "success");
-    } catch (err: unknown) {
+    } catch (err) {
       axios.isAxiosError(err) &&
         Swal.fire("Error!", err.response?.data?.error || "Failed", "error");
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
@@ -158,7 +158,7 @@ export default function SignupPage() {
     try {
       // await signup(name, email, password);
       router.push("/dashboard");
-    } catch (err: any) {
+    } catch (err) {
       setError(err.message || "Signup failed");
     } finally {
       setIsLoading(false);

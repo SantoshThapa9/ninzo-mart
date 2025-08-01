@@ -2,7 +2,6 @@ import "./globals.scss";
 import dynamic from "next/dynamic";
 import Navigation from "./components/Navigation";
 import { Roboto, Dancing_Script } from "next/font/google";
-import { ReactNode } from "react";
 import { ReduxProvider } from "../store/ReduxProvider";
 const Chatbot = dynamic(() => import("./components/Chatbot"));
 const Footer = dynamic(() => import("./components/Footer"));
@@ -12,6 +11,7 @@ const dancing = Dancing_Script({
   weight: ["400", "700"],
   variable: "--font-dancing",
   display: "swap",
+  preconnect: true,
 });
 
 const roboto = Roboto({
@@ -19,6 +19,7 @@ const roboto = Roboto({
   weight: ["300", "400", "700"],
   display: "swap",
   variable: "--font-roboto",
+  preconnect: true,
 });
 
 export const metadata = {
@@ -31,10 +32,8 @@ export const metadata = {
   creator: "Santosh Thapa",
   robots: "index, follow",
 };
-interface RootLayoutProps {
-  children: ReactNode;
-}
-export default function RootLayout({ children }: RootLayoutProps) {
+
+export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${roboto.variable} ${dancing.variable}`}>
       <body>

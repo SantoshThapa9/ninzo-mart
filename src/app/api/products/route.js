@@ -3,7 +3,7 @@ import connectDB from "@/lib/mongoose";
 import Product from "@/models/Product";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export async function GET(req) {
   try {
     //connecting db
     await connectDB();
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get("search")?.toLowerCase() || "";
 
     //setting query
-    let query: any = {};
+    let query = {};
 
     //for category like rings, necklace etc
     if (category && category !== "All") {
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     }
 
     //for sorting
-    let sortOption: any = null;
+    let sortOption = null;
     if (sort === "lowToHigh") {
       sortOption = { newPrice: 1, price: 1 };
     } else if (sort === "highToLow") {
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
     let hasMore = page * limit < total;
 
     return NextResponse.json({ products, total, hasMore });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
       { error: "Failed to fetch products", details: error.message },
       { status: 500 }
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(request) {
   try {
     const body = await request.json();
     const { name, price, imageUrl, description, category, series } = body;
