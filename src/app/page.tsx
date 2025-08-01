@@ -108,7 +108,6 @@ export default function Home() {
   const images = ["/hero1.webp", "/hero2.webp"];
 
   useEffect(() => {
-    getNewProducts();
     const interval = setInterval(() => {
       setFade(false);
       setTimeout(() => {
@@ -116,18 +115,18 @@ export default function Home() {
         setFade(true);
       }, 500);
     }, 5000);
-
-    return () => {
-      clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   const getNewProducts = async () => {
-    const res = await axios.get("/api/products?sort=newest");
-    const data = await res.data.products;
-    // console.log(data);
-    setNewProducts(data);
+    const res = await axios.get("/api/products?sort=newest&limit=6");
+    const data = await res.data;
+    setNewProducts(data.products || []);
   };
+
+  useEffect(() => {
+    getNewProducts();
+  }, []);
 
   return (
     <main className={styles.page}>
@@ -158,7 +157,6 @@ export default function Home() {
               width={1920}
               height={1080}
               quality={100}
-              fetchPriority="high"
               priority
               style={{
                 transition: "opacity 0.5s ease-in-out",
@@ -171,10 +169,10 @@ export default function Home() {
             <span className={styles.brand}> Diamond Jewellery </span>
           </h1>
           <div className={styles.heroActions}>
-            <Link href="/products" passHref>
+            <Link href="/products">
               <Button aria-label="Shop Diamonds">Shop Diamonds </Button>
             </Link>
-            <Link href="/products" passHref>
+            <Link href="/products">
               <Button variant="outlined" aria-label="Browse Diamonds">
                 Browse Collection{" "}
               </Button>
@@ -187,7 +185,7 @@ export default function Home() {
             {shapes.map(({ name, img }) => (
               <Link href="/products" key={name} className={styles.shapeCard}>
                 <Image
-                  src={img}
+                  src={img || "/image/imageFail.jpg"}
                   alt={name}
                   width={200}
                   height={200}
@@ -205,7 +203,7 @@ export default function Home() {
             {category.map(({ name, img, desc }) => (
               <Link href="/products" key={name} className={styles.shapeCard}>
                 <Image
-                  src={img}
+                  src={img || "/image/imageFail.jpg"}
                   alt={name}
                   width={300}
                   height={700}
@@ -230,27 +228,28 @@ export default function Home() {
             className={clsx(pStyles.featuredProducts99, styles.newArrivals)}
           >
             <div className={pStyles.productRow}>
-              {newProducts.map((p, idx) => (
-                <div
-                  key={idx}
-                  className={clsx(pStyles.productCard, styles.card)}
-                >
-                  <Link href={`/products/${p._id}`}>
-                    <div>
-                      <Image
-                        src={p.imageUrl}
-                        alt={p.name}
-                        width={400}
-                        height={400}
-                      />
-                    </div>
+              {Array.isArray(newProducts) &&
+                newProducts.map((p, idx) => (
+                  <div
+                    key={idx}
+                    className={clsx(pStyles.productCard, styles.card)}
+                  >
+                    <Link href={`/products/${p._id}`}>
+                      <div>
+                        <Image
+                          src={p.imageUrl || "/image/imageFail.jpg"}
+                          alt={p.name}
+                          width={400}
+                          height={400}
+                        />
+                      </div>
 
-                    <h4>{p.name}</h4>
-                    <span>{p.series}</span>
-                    <p>MRP: ₹{p.newPrice || p.price}.00</p>
-                  </Link>
-                </div>
-              ))}
+                      <h4>{p.name}</h4>
+                      <span>{p.series}</span>
+                      <p>MRP: ₹{p.newPrice || p.price}.00</p>
+                    </Link>
+                  </div>
+                ))}
             </div>
           </section>
         </div>

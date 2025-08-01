@@ -144,7 +144,10 @@ export default function Testimonials() {
                 <div className={styles.author}>
                   <div className={styles.avatar}>
                     <Image
-                      src={testimonials[currentIndex].image}
+                      src={
+                        testimonials[currentIndex].image ||
+                        "/image/imageFail.jpg"
+                      }
                       alt={testimonials[currentIndex].name}
                       width={100}
                       height={100}

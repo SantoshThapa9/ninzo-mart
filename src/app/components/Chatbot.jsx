@@ -73,7 +73,12 @@ export default function ChatWidget() {
         <div className={styles.chatBox} ref={chatBoxRef}>
           <nav>
             <div>
-              <Image src="/favicon.ico" alt="logo" height={100} width={100} />
+              <Image
+                src={"/favicon.ico" || "/image/imageFail.jpg"}
+                alt="logo"
+                height={100}
+                width={100}
+              />
               <span>Geer</span>
             </div>
             <button
