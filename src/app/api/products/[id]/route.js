@@ -15,6 +15,7 @@ export async function GET(req, { params }) {
     }
 
     await connectDB();
+    
 
     const product = await Product.findById(id);
     if (!product) {

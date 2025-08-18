@@ -245,7 +245,7 @@ export default function Home() {
                       </div>
 
                       <h4>{p.name}</h4>
-                      <span>{p.series}</span>
+                      <span>{p.category}</span>
                       <p>MRP: ₹{p.newPrice || p.price}.00</p>
                     </Link>
                   </div>

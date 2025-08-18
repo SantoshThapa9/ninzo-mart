@@ -113,12 +113,13 @@
       background-color: var(--background-color);
       top: 2rem;
       z-index: 99;
-
+      width: 15svw;
       @media (max-width: 768px) {
         display: none;
       }
       .filterGroup {
         margin: 2rem 0;
+
         h4 {
           margin-bottom: 1rem;
           font-weight: 700;

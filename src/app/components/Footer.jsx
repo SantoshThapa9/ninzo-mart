@@ -13,7 +13,6 @@ const Footer = () => (
           <FaEnvelope />
           <input
             type="email"
-            id="email"
             name="email"
             placeholder="Your Email"
             required

@@ -1,143 +1,343 @@
 .chatBtn {
-  background-color: var(--background-color);
-  border: 1px solid rgb(255, 255, 255);
-  border-radius: 50%;
-  color: var(--text-color2);
-  border: 1px solid rgba(128, 128, 128, 0.815);
-  cursor: pointer;
-  font-size: clamp(1.2rem, 3vw, 1.5rem);
-  height: clamp(40px, 4vw, 45px);
-  width: clamp(40px, 4vw, 45px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: fixed;
   bottom: 1.5rem;
   right: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: clamp(40px, 5vw, 50px);
+  height: clamp(40px, 5vw, 50px);
+  border-radius: 999px;
+  background: var(--accent-color);
+  cursor: pointer;
+  transition: transform 0.3 ease;
+  box-shadow: 0 0 0 2px rgb(148, 148, 148);
+  border: none;
   &:hover {
-    opacity: 0.8;
+    transform: translateY(-2px);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
 
 .chatBox {
   position: fixed;
-  bottom: 80px;
+  bottom: 88px;
   right: 20px;
   z-index: 999;
-  width: 90dvw;
-  max-width: 500px;
-  height: clamp(450px, 60svh, 700px);
+  width: min(92dvw, 480px);
+  height: clamp(460px, 62svh, 720px);
   display: flex;
   flex-direction: column;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  border-radius: 16px;
+  background: var(--background-color2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
   overflow: hidden;
+  transform-origin: bottom right;
+  animation: popIn 200ms ease-out;
 
-  nav {
+  .header {
     display: flex;
-    display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.288);
-    div {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      img {
-        background-color: black;
-        border-radius: 50%;
-        width: clamp(35px, 5vw, 45px);
-        height: auto;
-      }
-      span {
-        font-weight: bold;
-        color: black;
-      }
-    }
-    .closeButton {
-      background: none;
-      border: none;
-      font-size: 20px;
-      color: black;
-      padding: 10px;
-      cursor: pointer;
+    padding: 10px 12px;
+    background: linear-gradient(
+      180deg,
+      var(--background-color),
+      var(--background-color2)
+    );
+    border-bottom: 1px solid var(--border-color);
+  }
 
-      &:hover {
-        color: #333;
-      }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brandAvatar {
+    display: grid;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    place-items: center;
+    height: 36px;
+    width: 36px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    border: 1px solid var(--border-color);
+  }
+
+  .brandText {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brandName {
+    font-weight: 700;
+    color: var(--text-color);
+  }
+
+  .brandStatus {
+    font-size: 12px;
+    color: var(--accent-color);
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .statusDot {
+    height: 8px;
+    width: 8px;
+    background: var(--accent-color);
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .closeButton {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--text-color);
+    padding: 8px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 150ms ease;
+
+    &:hover {
+      background: var(--text-bg);
     }
   }
 
   .history {
     flex: 1;
-    padding: 16px;
+    padding: 16px 12px 8px 12px;
     overflow-y: auto;
+    background: linear-gradient(
+      180deg,
+      var(--background-color),
+      var(--background-color2)
+    );
+    scroll-behavior: smooth;
 
-    .message {
-      margin-bottom: 12px;
-      color: black;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      span {
-        display: inline-block;
-        padding: 10px 14px;
-        border-radius: 16px;
-        max-width: 80%;
-        word-wrap: break-word;
-        font-size: 14px;
-        line-height: 1.4;
-      }
-      &:nth-child(odd) span {
-        margin-right: auto;
-      }
+    /* Themed minimal scrollbar */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
 
-      &:nth-child(even) span {
-        margin-left: auto;
-        background: #e8edf3;
-      }
+    &::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background-clip: content-box;
     }
   }
 
+  .message {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0;
+    align-items: flex-end;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    width: 28px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    color: #fff;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .user {
+    justify-content: flex-end;
+  }
+
+  .bot {
+    justify-content: flex-start;
+  }
+
+  .bubble {
+    max-width: 78%;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--background-color2);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    animation: floatIn 160ms ease-out;
+  }
+
+  .user .bubble {
+    background: var(--accent-color);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .bot .bubble {
+    background: var(--background-color2);
+    color: var(--text-color);
+    border-bottom-left-radius: 4px;
+  }
+
   .prompts {
-    font-size: 13px;
-    padding-top: 10px;
+    font-size: 12px;
+    padding: 8px 12px 0 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
     button {
-      background: #eef1f5;
-      border: none;
-      border-radius: 20px;
-      margin-left: 1rem;
-      margin-top: 0.5rem;
-      padding: 7px 10px;
+      background: var(--background-color2);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 6px 10px;
       cursor: pointer;
+      color: var(--text-color);
+      transition: background 150ms ease, transform 120ms ease;
+
+      &:hover {
+        background: var(--text-bg);
+        transform: translateY(-1px);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        pointer-events: none;
+      }
     }
   }
   .inputArea {
     display: flex;
-    padding: 12px;
     gap: 10px;
+    padding: 10px 10px 12px 10px;
+    background: linear-gradient(
+      180deg,
+      var(--background-color),
+      var(--background-color2)
+    );
+    border-top: 1px solid var(--border-color);
+
     .textInput {
       flex: 1;
-      padding-left: 10px;
-      border-radius: 20px;
-      border: 1px solid #ccc;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
       font-size: 14px;
       outline: none;
+      background: var(--background-color);
+      color: var(--text-color);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+
+      &:focus {
+        border-color: var(--text-color2);
+        box-shadow: 0 0 0 3px var(--text-bg);
+      }
+
+      &:disabled {
+        opacity: 0.7;
+      }
     }
-    button {
-      font-size: clamp(14px, 3vw, 19px);
-      padding-left: 3px;
-      height: clamp(30px, 5vw, 40px);
-      width: clamp(30px, 5vw, 40px);
-      color: rgb(51, 51, 51);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background-color: var(--accent-color);
+
+    .sendButton {
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      height: 40px;
+      width: 40px;
+      color: #fff;
+      background: var(--accent-color);
       border: none;
-      border-radius: 50%;
+      border-radius: 12px;
       cursor: pointer;
+      transition: transform 120ms ease, opacity 150ms ease,
+        background 150ms ease;
+
+      &:hover {
+        transform: translateY(-1px);
+        background: var(--accent-color2);
+      }
+      &:disabled {
+        opacity: 0.6;
+        pointer-events: none;
+      }
     }
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.typing {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dot {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--text-color);
+  opacity: 0.4;
+  animation: blink 1s infinite ease-in-out;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
   }
 }

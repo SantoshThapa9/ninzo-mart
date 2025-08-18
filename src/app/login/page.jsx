@@ -1,77 +1,7 @@
 "use client";
 
-// import React, { useState } from "react";
-// import styles from "./LoginForm.module.scss";
-// import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-// import Swal from "sweetalert2";
-// import axios from "axios";
 import { login } from "@/store/authSlice";
-
-// const LoginForm = () => {
-//   const [email, setEmail] = useState("");
-//   const [password, setPassword] = useState("");
-//   const router = useRouter();
-//   const validPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD;
-
-//   const resetProducts = async () => {
-//     try {
-//       const res = await axios.post("/api/products/seed");
-//       Swal.fire("Done!", `${res.data.count} products added.`, "success");
-//     } catch (err) {
-//       Swal.fire("Error!", err.response?.data?.error || "Failed", "error");
-//     }
-//   };
-
-//   const handleSubmit = async (e) => {
-//     e.preventDefault();
-//     const response = await axios.post("/api/users", { email, password });
-//     console.log(response);
-//     if (password === "reset") {
-//       resetProducts();
-//       router.push("/products");
-//       return;
-//     }
-
-//     if (password === validPassword) {
-//       dispatch(login());
-//       router.push("/admin");
-//       Swal.fire({
-//         icon: "success",
-//         title: "You are now an admin",
-//         text: "You can add and delete products.",
-//       });
-//     }
-//   };
-
-//   return (
-//     <div className={styles.container}>
-//       <form onSubmit={handleSubmit} className={styles.form}>
-//         <h2>Login</h2>
-//         <input
-//           type="email"
-//           placeholder="Email"
-//           autoComplete="email"
-//           value={email}
-//           onChange={(e) => setEmail(e.target.value)}
-//           required
-//         />
-//         <input
-//           type="password"
-//           placeholder="Password"
-//           autoComplete="current-password"
-//           value={password}
-//           onChange={(e) => setPassword(e.target.value)}
-//           required
-//         />
-//         <button type="submit">Login</button>
-//       </form>
-//     </div>
-//   );
-// };
-
-// export default LoginForm;
-
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -85,13 +15,24 @@ import clsx from "clsx";
 export default function SignupPage() {
   const dispatch = useDispatch();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const handleChange = (e) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  };
 
   // const { signup } = useAuth();
   const router = useRouter();
@@ -112,8 +53,8 @@ export default function SignupPage() {
     e.preventDefault();
     setIsLoading(true);
     setError("");
-    // console.log("submited data,", email, password);
-    if (password === validPassword) {
+    console.log("submited data=", formData);
+    if (formData.password === validPassword) {
       dispatch(login());
       router.push("/admin");
       Swal.fire({
@@ -122,44 +63,26 @@ export default function SignupPage() {
         text: "You can add and delete products.",
       });
     }
-    if (password === "reset") {
+    if (formData.password === "reset") {
       resetProducts();
     }
 
-    // const handleSubmit = async (e) => {
-    //   e.preventDefault();
-    //   const response = await axios.post("/api/users", { email, password });
-    //   console.log(response);
-    //   if (password === "reset") {
-    //     resetProducts();
-    //     router.push("/products");
-    //     return;
-    //   }
-
-    //   if (password === validPassword) {
-    //     dispatch(login());
-    //     router.push("/admin");
-    //     Swal.fire({
-    //       icon: "success",
-    //       title: "You are now an admin",
-    //       text: "You can add and delete products.",
-    //     });
-    //   }
-    if (password !== confirmPassword) {
+    if (formData.password.length < 6) {
+      setError("Password must be at least 6 characters long");
+      setIsLoading(false);
+      return;
+    }
+    if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
       setIsLoading(false);
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long");
-      setIsLoading(false);
-      return;
-    }
-
     try {
+      const res = await axios.post("/api/users", formData);
+      console.log(res.data);
       // await signup(name, email, password);
-      router.push("/dashboard");
+      // router.push("/dashboard");
     } catch (err) {
       setError(err.message || "Signup failed");
     } finally {
@@ -189,8 +112,8 @@ export default function SignupPage() {
               id="name"
               type="text"
               placeholder="Enter your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={formData.name}
+              onChange={handleChange}
               className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>
@@ -204,8 +127,9 @@ export default function SignupPage() {
               id="email"
               type="email"
               placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={formData.email}
+              autoComplete="username"
+              onChange={handleChange}
               className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>
@@ -219,8 +143,9 @@ export default function SignupPage() {
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="Create a password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={formData.password}
+              onChange={handleChange}
+              autoComplete="current-password"
               className={clsx(styles.input, styles.inputWithIcon)}
             />
             <button
@@ -232,7 +157,6 @@ export default function SignupPage() {
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
-
           <div className={styles.formGroup}>
             <label htmlFor="confirmPassword" className={styles.label}>
               Confirm Password
@@ -242,8 +166,9 @@ export default function SignupPage() {
               id="confirmPassword"
               type="password"
               placeholder="Confirm your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              value={formData.confirmPassword}
+              autoComplete="new-password"
+              onChange={handleChange}
               className={clsx(styles.input, styles.inputWithIcon)}
             />
           </div>

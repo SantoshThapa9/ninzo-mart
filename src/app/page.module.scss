@@ -270,9 +270,15 @@
   .productForHover {
     padding-left: clamp(1rem, 3vw, 1.5rem);
   }
-  .newArrivals .card div {
-    width: clamp(250px, 35vw, 500px);
-    height: clamp(250px, 35vw, 500px);
+  .newArrivals .card {
+    div {
+      width: clamp(250px, 35vw, 450px);
+      height: clamp(250px, 35vw, 450px);
+    }
+    a {
+      display: flex;
+      flex-direction: column;
+    }
   }
 
   //why choose us
