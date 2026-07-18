@@ -4,9 +4,13 @@ import { useRouter } from "next/navigation";
 import styles from "./PaymentForm.module.scss";
 import Button from "@/app/components/button/button";
 import Swal from "sweetalert2";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import { setOrderLoading } from "@/store/orderSlice";
+import { clearCart } from "@/store/cartSlice";
+
 const PaymentForm = ({ checkoutData }) => {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedOption, setSelectedOption] = useState("online");
@@ -47,23 +51,61 @@ const PaymentForm = ({ checkoutData }) => {
         description: "Order Payment",
         order_id: order.id,
         image: "/favicon.ico",
-        handler: function (response) {
-          // Save order to localStorage
-          const orderData = {
-            id: "123456", // Replace with real order id if available
-            items: cartItems,
-            total: checkoutData.orderDetails?.total || 1,
-            status: "Processing",
-            tracking: "Your order is being prepared for shipment.",
-          };
-          localStorage.setItem("latestOrder", JSON.stringify(orderData));
-          Swal.fire({
-            icon: "success",
-            title: "Payment Successful",
-            text: "Payment ID: " + response.razorpay_payment_id,
-          }).then(() => {
-            router.push("/orders/123456"); // Redirect to order tracking page
-          });
+        handler: async function (response) {
+          try {
+            const createOrderRes = await fetch("/api/orders", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: checkoutData.userId,
+                items: cartItems.map((item) => ({
+                  id: item.id || item._id,
+                  productId: item.productId || item._id || item.id,
+                  name: item.name,
+                  price: item.price,
+                  quantity: item.quantity,
+                  imageUrl: item.imageUrl,
+                })),
+                total: checkoutData.orderDetails?.total || 1,
+                contactInfo: contact,
+                paymentId: response.razorpay_payment_id,
+                paymentMethod: "online",
+              }),
+            });
+
+            const createOrderData = await createOrderRes.json();
+            if (!createOrderRes.ok) {
+              throw new Error(createOrderData.error || "Order creation failed");
+            }
+
+            const orderData = {
+              id: createOrderData.order?.id || "pending",
+              items: cartItems,
+              total: checkoutData.orderDetails?.total || 1,
+              status: "Processing",
+              tracking: "Your order is being prepared for shipment.",
+              contactInfo: contact,
+              cooldownDuration: 300,
+              paymentId: response.razorpay_payment_id,
+            };
+
+            dispatch(setOrderLoading(orderData));
+            dispatch(clearCart());
+
+            Swal.fire({
+              icon: "success",
+              title: "Payment Successful",
+              text: "Payment ID: " + response.razorpay_payment_id,
+            }).then(() => {
+              router.push(`/orders/${orderData.id}`);
+            });
+          } catch (error) {
+            Swal.fire({
+              icon: "error",
+              title: "Order failed",
+              text: error.message || "Please try again",
+            });
+          }
         },
         prefill: {
           contact: contact.phoneNumber,
@@ -109,8 +151,8 @@ const PaymentForm = ({ checkoutData }) => {
 
       <div className={styles.paymentSummary}>
         <p>
-          Amount to Pay: ₹
-          {checkoutData.orderDetails?.total?.toLocaleString?.() || 0}
+          Amount to Pay: ₹1
+          {/* {checkoutData.orderDetails?.total?.toLocaleString?.() || 0} */}
         </p>
       </div>
 
@@ -161,8 +203,8 @@ const PaymentForm = ({ checkoutData }) => {
         {loading
           ? "Processing..."
           : selectedOption === "online"
-          ? "Pay Now"
-          : "Place Order (COD)"}
+            ? "Pay Now"
+            : "Place Order (COD)"}
       </Button>
     </div>
   );

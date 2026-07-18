@@ -14,6 +14,7 @@
       background-color: var(--background-color);
       width: 100%;
       margin: 0 auto;
+      color: var(--text-color);
       outline: none;
       &:hover {
         border: 1px solid rgb(122, 122, 122);
@@ -28,8 +29,8 @@
       overflow-x: auto;
       gap: 0.5rem;
       padding: 0.5rem 0;
+      scrollbar-color: grey transparent;
       scrollbar-width: thin;
-
       @media (max-width: 360px) {
         scrollbar-width: none;
       }
@@ -43,7 +44,6 @@
         font-size: 0.9rem;
         cursor: pointer;
         transition: background-color 0.3s ease;
-
         &:hover {
           text-underline-offset: 4px;
           text-decoration: underline;
@@ -76,22 +76,32 @@
 
         button {
           border: none;
-          border-radius: 6px;
+          border-radius: 8px;
           font-size: clamp(0.8rem, 2vw, 1rem);
           cursor: pointer;
           color: var(--text-color);
-          transition: background-color 0.3s ease;
+          transition: all 0.18s ease;
           display: flex;
           align-items: center;
+          gap: 8px;
+          padding: 0.45rem 0.75rem;
           svg {
-            margin-left: 5px;
+            margin-left: 0;
           }
           &.clearFilters {
             background-color: transparent;
+            color: var(--accent-color);
+            border: 1px solid rgba(99, 102, 241, 0.12);
+            padding: 0.35rem 0.65rem;
           }
 
           &.toggleSidebar {
-            background-color: transparent;
+            background-color: var(--accent-color);
+            color: #fff;
+            padding: 0.45rem 0.9rem;
+            box-shadow: 0 6px 18px rgba(59, 53, 150, 0.08);
+            border-radius: 10px;
+            align-items: center;
           }
         }
       }
@@ -109,22 +119,35 @@
     }
 
     aside {
-      padding: 2rem;
+      padding: 1.5rem;
       background-color: var(--background-color);
       top: 2rem;
       z-index: 99;
-      width: 15svw;
+      width: 260px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.06);
+      position: sticky;
+      height: fit-content;
+      align-self: flex-start;
+      @media (max-width: 992px) {
+        width: 230px;
+      }
       @media (max-width: 768px) {
         display: none;
       }
+
       .filterGroup {
-        margin: 2rem 0;
+        margin: 1.25rem 0;
 
         h4 {
-          margin-bottom: 1rem;
+          margin-bottom: 0.75rem;
           font-weight: 700;
-          font-size: 1.1rem;
+          font-size: 1rem;
           padding-bottom: 0.5rem;
+          color: var(--text-color);
+          border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+          padding-bottom: 0.75rem;
         }
 
         label {
@@ -135,26 +158,73 @@
           font-size: 0.95rem;
           color: var(--text-color2);
           cursor: pointer;
-          transition: color 0.2s ease;
+          transition:
+            color 0.15s ease,
+            transform 0.15s ease;
+          padding: 6px 8px;
+          border-radius: 8px;
+
+          input[type="checkbox"],
+          input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+          }
 
           &:hover {
             color: var(--accent-color);
+            transform: translateX(3px);
           }
+        }
+      }
+      .sidebarClose {
+        display: none;
+        @media (max-width: 768px) {
+          display: flex;
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          background: rgba(0, 0, 0, 0.05);
+          border: none;
+          width: 36px;
+          height: 36px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          cursor: pointer;
+          color: var(--text-color);
         }
       }
     }
     .openSidebar {
       @media (max-width: 768px) {
         background-color: var(--background-color);
-        border: 1px solid rgba(128, 128, 128, 0.521);
-        z-index: 99;
+        border-left: 1px solid rgba(128, 128, 128, 0.12);
+        z-index: 1200;
         position: fixed;
         display: block;
-        height: 110svh;
+        height: 100vh;
         overflow-y: auto;
         top: 0;
-        bottom: 0;
-        padding-top: 30px;
+        right: 0;
+        width: min(90vw, 360px);
+        padding: 1.5rem 1rem;
+        transform: translateX(0);
+        box-shadow: -12px 20px 40px rgba(16, 24, 40, 0.08);
+      }
+    }
+    /* Ensure the sidebar shows when openSidebar is applied alongside sidebar */
+    .sidebar.openSidebar {
+      @media (max-width: 768px) {
+        display: block !important;
+      }
+    }
+    .sidebar {
+      display: block;
+      @media (max-width: 768px) {
+        display: none;
       }
     }
 

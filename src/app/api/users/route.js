@@ -1,37 +1,67 @@
-// import connectDB from "@/lib/mongoose";
-// import User from "@/models/User";
-// import { NextResponse } from "next/server";
-// import bcrypt from "bcrypt";
+import { NextResponse } from "next/server";
+import connectDB from "@/lib/mongoose";
+import User from "@/models/User";
+import { hashPassword, normalizeEmail } from "@/lib/authUtils";
 
-// export async function POST(req) {
-//   try {
-//     const body = await req.json();
-//     const { name, email, password } = body;
-//     if (!name || !email || !password) {
-//       return NextResponse.json(
-//         { error: "Name, Email and Password are required" },
-//         { status: 400 }
-//       );
-//     }
-//     const hashedPassword = await bcrypt.hash(password, 10);
-//     await connectDB();
+export async function POST(req) {
+  try {
+    const body = await req.json();
+    const { name, email, password } = body ?? {};
 
-//     const exists = await User.findOne({ email });
-//     if (exists) {
-//       return NextResponse.json(
-//         { error: "User already exists" },
-//         { status: 400 }
-//       );
-//     }
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "Email and password are required" },
+        { status: 400 },
+      );
+    }
 
-//     const user = await User.create({ name, email, password: hashedPassword });
-//     // await newUser.save();
-//     return NextResponse.json(user, {
-//       message: "User registered successfully",
-//       status: 201,
-//     });
-//   } catch (e) {
-//     console.error("Registration error", e);
-//     return NextResponse.json({ error: "Failed to register" }, { status: 400 });
-//   }
-// }
+    if (String(password).length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters long" },
+        { status: 400 },
+      );
+    }
+
+    const normalizedEmail = normalizeEmail(email);
+    const displayName =
+      String(name || "").trim() || normalizedEmail.split("@")[0] || "User";
+
+    await connectDB();
+
+    const existingUser = await User.findOne({ email: normalizedEmail });
+
+    if (existingUser) {
+      const message = existingUser.authProvider === "google"
+        ? "An account with this email already exists. Please sign in with Google."
+        : "User already exists";
+
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+
+    const hashedPassword = await hashPassword(password);
+    const user = await User.create({
+      name: displayName,
+      email: normalizedEmail,
+      password: hashedPassword,
+      authProvider: "credentials",
+    });
+
+    return NextResponse.json(
+      {
+        message: "User registered successfully",
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+          authProvider: user.authProvider,
+        },
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    return NextResponse.json(
+      { error: error.message || "Failed to register user" },
+      { status: 500 },
+    );
+  }
+}

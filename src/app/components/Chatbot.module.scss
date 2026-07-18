@@ -11,7 +11,7 @@
   background: var(--accent-color);
   cursor: pointer;
   transition: transform 0.3 ease;
-  box-shadow: 0 0 0 2px rgb(148, 148, 148);
+
   border: none;
   &:hover {
     transform: translateY(-2px);
@@ -213,7 +213,9 @@
       padding: 6px 10px;
       cursor: pointer;
       color: var(--text-color);
-      transition: background 150ms ease, transform 120ms ease;
+      transition:
+        background 150ms ease,
+        transform 120ms ease;
 
       &:hover {
         background: var(--text-bg);
@@ -247,7 +249,9 @@
       outline: none;
       background: var(--background-color);
       color: var(--text-color);
-      transition: border-color 150ms ease, box-shadow 150ms ease;
+      transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
 
       &:focus {
         border-color: var(--text-color2);
@@ -270,7 +274,9 @@
       border: none;
       border-radius: 12px;
       cursor: pointer;
-      transition: transform 120ms ease, opacity 150ms ease,
+      transition:
+        transform 120ms ease,
+        opacity 150ms ease,
         background 150ms ease;
 
       &:hover {

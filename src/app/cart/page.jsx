@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import styles from "./cart.module.scss";
 import { updateQuantity, removeFromCart } from "../../store/cartSlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -10,9 +13,30 @@ import { IoMdHeartEmpty, IoIosArchive } from "react-icons/io";
 import Swal from "sweetalert2";
 
 const CartPage = () => {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.cart.items || []);
   const total = useSelector((state) => state.cart.total || 0);
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/login?callbackUrl=/cart");
+    }
+  }, [status, router]);
+
+  if (status === "loading") {
+    return (
+      <div className={styles.empty}>
+        <h2>Loading...</h2>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return null;
+  }
 
   const removeItems = (mongoId, name) => {
     dispatch(removeFromCart(mongoId));
@@ -91,7 +115,30 @@ const CartPage = () => {
       </div>
 
       <div className={styles.cartSummary}>
-        <h2>Total: ₹{total.toLocaleString("en-IN")}</h2>
+        <h2>
+          <span
+            style={{
+              textDecoration: "line-through",
+              color: "#888",
+              marginRight: "10px",
+            }}
+          >
+            ₹{total.toLocaleString("en-IN")}
+          </span>
+
+          <span style={{ color: "green", fontWeight: "bold" }}>₹1</span>
+        </h2>
+
+        <p
+          style={{
+            color: "#d32f2f",
+            fontWeight: 600,
+            margin: "10px",
+          }}
+        >
+          🎉 Testing Special Offer: Pay only ₹1
+        </p>
+
         <a href="/checkout">
           <Button>Proceed to Checkout</Button>
         </a>

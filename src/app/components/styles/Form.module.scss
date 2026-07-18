@@ -1,12 +1,19 @@
 .container {
   max-width: 600px;
   margin: 2rem auto;
-  padding: 1.5rem;
-  border-radius: 8px;
+  padding: 1.25rem;
   color: var(--text-color);
 
   .card {
-    padding: 1.5rem;
+    padding: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    background: linear-gradient(
+      145deg,
+      var(--background-color),
+      var(--background-color2)
+    );
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
   }
 
   .header {
@@ -14,14 +21,14 @@
   }
 
   .title {
-    font-size: 1.8rem;
+    font-size: 1.9rem;
     font-weight: 700;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
     color: var(--accent-color);
   }
 
   .description {
-    font-size: 1rem;
+    font-size: 0.98rem;
     color: var(--text-color2);
     margin-bottom: 1rem;
   }
@@ -31,7 +38,7 @@
   }
 
   .formGroup {
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.1rem;
     position: relative;
   }
 
@@ -45,20 +52,26 @@
 
   .input {
     width: 100%;
-    padding: 0.6rem 0.8rem;
+    padding: 0.7rem 0.85rem;
     font-size: 1rem;
     border: 1px solid var(--border-color);
-    border-radius: 4px;
+    border-radius: 12px;
     background-color: var(--background-color);
     color: var(--text-color);
     outline: none;
-    transition: border-color 0.3s ease, background-color 0.3s ease;
+    transition:
+      border-color 0.3s ease,
+      box-shadow 0.3s ease,
+      background-color 0.3s ease;
   }
+
   .inputWithIcon {
-    padding-left: 40px;
+    padding-left: 42px;
   }
+
   .input:focus {
     border-color: var(--accent-color);
+    box-shadow: 0 0 0 4px rgba(221, 175, 103, 0.18);
     background-color: var(--background-color2);
   }
 
@@ -73,7 +86,9 @@
     resize: vertical;
     outline: none;
     font-family: inherit;
-    transition: border-color 0.3s ease, background-color 0.3s ease;
+    transition:
+      border-color 0.3s ease,
+      background-color 0.3s ease;
   }
 
   .textareaField:focus {
@@ -89,25 +104,33 @@
 
   .button {
     width: 100%;
-    background-color: var(--accent-color);
+    background: linear-gradient(
+      135deg,
+      var(--accent-color),
+      var(--accent-color2)
+    );
     color: var(--text-color);
-    padding: 0.75rem;
-    font-weight: bold;
+    padding: 0.8rem 1rem;
+    font-weight: 700;
     border: none;
-    border-radius: 4px;
+    border-radius: 999px;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+    box-shadow: 0 10px 24px rgba(221, 175, 103, 0.2);
   }
 
   .button:hover {
-    background-color: var(--accent-color2);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(221, 175, 103, 0.28);
   }
 
   .errorMessage {
-    background-color: rgba(216, 0, 12, 0.3);
+    background-color: rgba(216, 0, 12, 0.12);
     color: #d8000c;
     padding: 0.75rem 1rem;
-    border-radius: 4px;
+    border-radius: 12px;
     margin-bottom: 1rem;
     font-weight: 600;
   }
@@ -137,6 +160,8 @@
     color: var(--accent-color);
     text-decoration: underline;
     cursor: pointer;
+    border: none;
+    background: none;
   }
 
   .icon {
@@ -162,6 +187,59 @@
   .outlineButton:hover {
     background-color: var(--accent-color);
     color: var(--text-color);
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.1rem 0;
+    color: var(--text-color2);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+  }
+
+  .altAuth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .googleBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .googleBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+    border-color: var(--accent-color);
   }
 }

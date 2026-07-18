@@ -119,9 +119,20 @@ export default function Home() {
   }, []);
 
   const getNewProducts = async () => {
-    const res = await axios.get("/api/products?sort=newest&limit=6");
-    const data = await res.data;
-    setNewProducts(data.products || []);
+    try {
+      const res = await fetch("/api/products?sort=newest&limit=6");
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to fetch products");
+      }
+
+      setNewProducts(Array.isArray(data?.products) ? data.products : []);
+    } catch (error) {
+      console.log("Status:", error.response?.status);
+      console.log("Data:", error.response?.data);
+      console.log(error);
+    }
   };
 
   useEffect(() => {
@@ -156,7 +167,6 @@ export default function Home() {
               alt="hero image"
               width={1920}
               height={1080}
-              quality={100}
               priority
               style={{
                 transition: "opacity 0.5s ease-in-out",

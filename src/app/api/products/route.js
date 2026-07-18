@@ -1,34 +1,48 @@
-//products api for fetching and adding products
 import connectDB from "@/lib/mongoose";
 import Product from "@/models/Product";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+
+const normalizeProduct = (product = {}) => {
+  const imageCandidates = [product.imageUrl, product.image]
+    .concat(Array.isArray(product.images) ? product.images : [])
+    .filter(Boolean);
+
+  return {
+    ...product,
+    _id: product._id?.toString?.() ?? product._id,
+    price: Number(product.price ?? 0),
+    newPrice: product.newPrice == null ? undefined : Number(product.newPrice),
+    rating: Number(product.rating ?? 4.5),
+    reviewCount: Number(product.reviewCount ?? 0),
+    imageUrl: imageCandidates[0] || "",
+    images: imageCandidates,
+    category: product.category || "All",
+    series: product.series || product.collection || "Classic",
+    inStock: product.inStock ?? true,
+  };
+};
 
 export async function GET(req) {
   try {
-    //connecting db
-    await connectDB();
-    //getting all params if available
     const { searchParams } = new URL(req.url);
-    const page = Number(searchParams.get("page") || 1);
-    const limit = Number(searchParams.get("limit") || 12);
-    const skip = (page - 1) * limit;
+
+    const page = Math.max(Number(searchParams.get("page")) || 1, 1);
+    const limit = Math.max(Number(searchParams.get("limit")) || 12, 1);
     const sort = searchParams.get("sort");
     const category = searchParams.get("category");
     const seriesParam = searchParams.get("series");
-    const minPrice = Number(searchParams.get("minPrice") || 0);
-    const maxPrice = Number(searchParams.get("maxPrice") || Infinity);
-    const search = searchParams.get("search")?.toLowerCase() || "";
+    const minPrice = searchParams.get("minPrice");
+    const maxPrice = searchParams.get("maxPrice");
+    const search = searchParams.get("search")?.trim() || "";
 
-    //setting query
-    let query = {};
+    await connectDB();
 
-    //for category like rings, necklace etc
+    const query = {};
+
     if (category && category !== "All") {
       query.category = category;
     }
 
-    //for series like classic, casual etc
-    //only "All" or else not "All"
     const seriesArray = seriesParam?.split(",").filter(Boolean);
     if (
       seriesArray &&
@@ -38,12 +52,18 @@ export async function GET(req) {
       query.series = { $in: seriesArray };
     }
 
-    // price range filter
-    if (minPrice || maxPrice !== Infinity) {
-      query.price = { $gte: minPrice, $lte: maxPrice };
+    if (minPrice || maxPrice) {
+      query.price = {};
+
+      if (minPrice) {
+        query.price.$gte = Number(minPrice);
+      }
+
+      if (maxPrice) {
+        query.price.$lte = Number(maxPrice);
+      }
     }
 
-    //search term query
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: "i" } },
@@ -53,75 +73,121 @@ export async function GET(req) {
       ];
     }
 
-    //for sorting
-    let sortOption = null;
-    if (sort === "lowToHigh") {
-      sortOption = { newPrice: 1, price: 1 };
-    } else if (sort === "highToLow") {
-      sortOption = { newPrice: -1, price: -1 };
-    } else if (sort === "newest") {
-      sortOption = { createdAt: -1 };
-    } else if (sort === "highestRating") {
-      sortOption = { rating: -1 };
+    let sortOption = {};
+
+    switch (sort) {
+      case "lowToHigh":
+        sortOption = { newPrice: 1, price: 1 };
+        break;
+      case "highToLow":
+        sortOption = { newPrice: -1, price: -1 };
+        break;
+      case "newest":
+        sortOption = { createdAt: -1 };
+        break;
+      case "highestRating":
+        sortOption = { rating: -1 };
+        break;
+      default:
+        sortOption = {};
     }
 
-    //setting products
-    let productQuery = Product.find(query).skip(skip).limit(limit).lean();
-    if (sortOption) {
-      productQuery = productQuery.sort(sortOption);
-    }
-
-    const products = await productQuery;
-
-    //counting
+    const products = await Product.find(query)
+      .sort(sortOption)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
     const total = await Product.countDocuments(query);
-    let hasMore = page * limit < total;
 
-    return NextResponse.json({ products, total, hasMore });
+    return NextResponse.json({
+      products: (products || []).map(normalizeProduct),
+      total,
+      hasMore: page * limit < total,
+    });
   } catch (error) {
+    const isDbUnavailable =
+      error.message?.includes("MONGODB_URI") ||
+      error.name === "MongoServerSelectionError" ||
+      error.message?.includes("ECONNREFUSED") ||
+      error.message?.includes("querySrv");
+    const status = isDbUnavailable ? 503 : 500;
     return NextResponse.json(
-      { error: "Failed to fetch products", details: error.message },
-      { status: 500 }
+      {
+        error:
+          status === 503 ? "MongoDB unavailable" : "Failed to fetch products",
+        details: error.message,
+      },
+      { status },
     );
   }
 }
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { name, price, imageUrl, description, category, series } = body;
-
-    if (!name || !price) {
-      return NextResponse.json(
-        { error: "Name and Price are required" },
-        { status: 400 }
-      );
-    }
     await connectDB();
 
-    const existingProduct = await Product.findOne({ name });
-    if (existingProduct) {
+    const body = await request.json();
+
+    const {
+      name,
+      price,
+      newPrice,
+      imageUrl,
+      image,
+      images,
+      description,
+      category,
+      series,
+      collection,
+      inStock,
+      rating,
+      reviewCount,
+    } = body;
+
+    if (!name || price == null || Number.isNaN(Number(price))) {
       return NextResponse.json(
-        { error: "Product with same name already exists" },
-        { status: 409 }
+        { error: "Valid name and price are required." },
+        { status: 400 },
       );
     }
-    const newProduct = await Product.create({
-      name,
-      price: parseFloat(price),
-      imageUrl: imageUrl || "",
-      description: description || "",
-      category: category || "All",
-      series: series || "All",
+
+    const existingProduct = await Product.findOne({
+      name: name.trim(),
     });
 
-    await Product.insertOne(newProduct);
+    if (existingProduct) {
+      return NextResponse.json(
+        { error: "Product with the same name already exists." },
+        { status: 409 },
+      );
+    }
 
-    return NextResponse.json(newProduct, { status: 201 });
+    const product = await Product.create({
+      name: name.trim(),
+      price: Number(price),
+      newPrice: newPrice ?? undefined,
+      imageUrl: imageUrl || image || "",
+      image: image || imageUrl || "",
+      images: Array.isArray(images) ? images.filter(Boolean) : [],
+      description: description || "",
+      category: category || "All",
+      series: series || collection || "Classic",
+      collection: collection || series || "Classic",
+      inStock: inStock ?? true,
+      rating: rating ?? 4.5,
+      reviewCount: reviewCount ?? 0,
+    });
+
+    return NextResponse.json(normalizeProduct(product.toObject()), {
+      status: 201,
+    });
   } catch (error) {
     return NextResponse.json(
-      { error: "Failed to create product" },
-      { status: 500 }
+      {
+        error: "Failed to create product",
+        details: error.message,
+      },
+      { status: 503 },
     );
   }
 }

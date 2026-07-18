@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import styles from "./products.module.scss";
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
-import Loader from "../components/loader/loader";
-import { Heart, ShoppingCart, Eye, Star } from "lucide-react";
-const FeaturedProducts = dynamic(() => import("@/app/components/productRow"));
+import styles from "./products.module.scss";
 import axios from "axios";
-import { Settings2 } from "lucide-react";
+import { useDispatch } from "react-redux";
+import { addToCart } from "@/store/cartSlice";
+import Swal from "sweetalert2";
+import { Settings2, X, Heart, Eye, ShoppingCart, Star } from "lucide-react";
+import Loader from "../components/loader/loader";
+
+const FeaturedProducts = dynamic(() => import("../components/productRow"));
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
@@ -57,6 +60,7 @@ export default function ProductsPage() {
   ];
   const [priceRange, setPriceRange] = useState("All");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const dispatch = useDispatch();
 
   //observer for fetching more product if reached bottom
   let intervalId = null;
@@ -100,7 +104,7 @@ export default function ProductsPage() {
     setHasMore(true);
 
     const selectedRange = priceRanges.find(
-      (range) => range.label === priceRange
+      (range) => range.label === priceRange,
     );
 
     const fetchFiltered = async () => {
@@ -109,33 +113,23 @@ export default function ProductsPage() {
       try {
         const res = await axios.get(
           `/api/products?category=${category}&series=${series.join(
-            ","
+            ",",
           )}&sort=${sortOrder}&page=1&limit=6&minPrice=${
             selectedRange.min
-          }&maxPrice=${selectedRange.max}&search=${searchTerm}`
+          }&maxPrice=${selectedRange.max}&search=${searchTerm}`,
         );
         const data = await res.data;
 
         setTotalProducts(data.total);
         setHasMore(data.hasMore);
         setProducts(data.products);
-        // console.log(
-        //   "fetching with sortorder=",
-        //   sortOrder,
-        //   ",page=",
-        //   page,
-        //   ",hasMore =",
-        //   hasMore,
-        //   ",series are =",
-        //   series,
-        //   ",category",
-        //   category,
-        //   ",pricerange=",
-        //   selectedRange.min,
-        //   selectedRange.max,
-        //   "seerch term=",
-        //   debouncedSearchTerm
-        // );
+      } catch (err) {
+     
+        console.error(
+          "Failed to fetch filtered products:",
+          err?.message || err,
+        );
+      
       } finally {
         loadingRef.current = false;
         setLoading(false);
@@ -151,7 +145,7 @@ export default function ProductsPage() {
     if (page === 1) return;
 
     const selectedRange = priceRanges.find(
-      (range) => range.label === priceRange
+      (range) => range.label === priceRange,
     );
 
     const fetchMore = async () => {
@@ -162,31 +156,31 @@ export default function ProductsPage() {
       try {
         const res = await axios.get(
           `/api/products?category=${category}&series=${series.join(
-            ","
+            ",",
           )}&sort=${sortOrder}&page=${page}&limit=6&minPrice=${
             selectedRange.min
-          }&maxPrice=${selectedRange.max}&search=${debouncedSearchTerm}`
+          }&maxPrice=${selectedRange.max}&search=${debouncedSearchTerm}`,
         );
         const data = await res.data;
-        // console.log(
-        //   "fetching with sortorder=",
-        //   sortOrder,
-        //   ",page=",
-        //   page,
-        //   ",hasMore =",
-        //   hasMore,
-        //   ",series are =",
-        //   series,
-        //   ",category",
-        //   category,
-        //   ",pricerange=",
-        //   selectedRange.min,
-        //   selectedRange.max,
-        //   "seerch term=",
-        //   debouncedSearchTerm
-        // );
         setProducts((prev) => [...prev, ...data.products]);
         setHasMore(data.hasMore);
+      } catch (err) {
+        if (err?.response?.status === 503) {
+          try {
+            const local = await axios.get("/api/local-products");
+            const data = local.data || { products: [] };
+            // stop infinite loading when fallback used
+            setHasMore(false);
+            if (page === 1) {
+              setProducts(data.products || []);
+              setTotalProducts(data.products?.length || 0);
+            }
+            return;
+          } catch {
+            // ignore
+          }
+        }
+        setHasMore(false);
       } finally {
         loadingRef.current = false;
         setLoading(false);
@@ -241,6 +235,41 @@ export default function ProductsPage() {
     return Math.round(((price - newPrice) / price) * 100);
   };
 
+  const handleToggleWishlist = (product) => {
+    Swal.fire({
+      icon: "success",
+      title: "Wishlist updated",
+      text: `${product.name} was added to your wishlist.`,
+      timer: 1000,
+      showConfirmButton: false,
+    });
+  };
+
+  const handleQuickView = (product) => {
+    Swal.fire({
+      title: product.name,
+      text: product.description || "Inspect this product in detail.",
+      imageUrl: product.imageUrl || "/image/imageFail.jpg",
+      imageAlt: product.name,
+      showConfirmButton: false,
+      showCancelButton: true,
+      cancelButtonText: "Close",
+    });
+  };
+
+  const handleAddToCart = (product) => {
+    if (product.inStock === false) return;
+
+    dispatch(addToCart({ ...product, id: product._id || product.id }));
+    Swal.fire({
+      icon: "success",
+      title: "Added to cart",
+      text: `${product.name} was added to your cart.`,
+      timer: 1000,
+      showConfirmButton: false,
+    });
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -288,6 +317,13 @@ export default function ProductsPage() {
         <aside
           className={`${styles.sidebar} ${isSidebarOpen && styles.openSidebar}`}
         >
+          <button
+            className={styles.sidebarClose}
+            onClick={() => setIsSidebarOpen(false)}
+            aria-label="Close filters"
+          >
+            <X size={18} />
+          </button>
           <div className={styles.filterGroup}>
             <h4>Sort By Price</h4>
             {[
@@ -351,8 +387,8 @@ export default function ProductsPage() {
                   : 0;
                 return (
                   <Link
-                    key={`${product._id}-${idx}`}
-                    href={`/products/${product._id}`}
+                    key={`${product._id || product.slug || idx}-${idx}`}
+                    href={`/products/${product._id || product.slug || encodeURIComponent(product.name)}`}
                     className={styles.productCard}
                   >
                     <div className={styles.imageContainer}>
@@ -370,14 +406,14 @@ export default function ProductsPage() {
                       <div className={styles.hoverActions}>
                         <button
                           className={styles.actionButton}
-                          onClick={() => onToggleWishlist(product.id)}
+                          onClick={() => handleToggleWishlist(product)}
                           aria-label="Add to wishlist"
                         >
                           <Heart size={18} />
                         </button>
                         <button
                           className={styles.actionButton}
-                          onClick={() => onQuickView(product.id)}
+                          onClick={() => handleQuickView(product)}
                           aria-label="Quick view"
                         >
                           <Eye size={18} />
@@ -388,7 +424,7 @@ export default function ProductsPage() {
                           product.inStock !== false ? "" : styles.disabled
                         }`}
                         onClick={() =>
-                          product.inStock && onAddToCart(product.id)
+                          product.inStock && handleAddToCart(product)
                         }
                         disabled={!product.inStock}
                       >
@@ -413,8 +449,8 @@ export default function ProductsPage() {
                                 i < Math.floor(product.rating)
                                   ? styles.starFilled
                                   : i < product.rating
-                                  ? styles.starHalf
-                                  : styles.starEmpty
+                                    ? styles.starHalf
+                                    : styles.starEmpty
                               }
                             />
                           ))}

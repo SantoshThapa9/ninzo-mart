@@ -14,7 +14,7 @@ const getInitialTheme = () => {
 };
 
 const initialState = {
-  mode: getInitialTheme(),
+  mode: "light",
 };
 
 const themeSlice = createSlice({

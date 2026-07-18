@@ -59,16 +59,23 @@ export default function ChatWidget() {
       setIsProcessing(true);
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ question: q }),
       });
-      const { answer } = await res.json();
-      if (!res.ok) throw new Error("Failed to fetch answer");
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to fetch answer");
+      }
+
       setChat((c) => [
         ...c,
         {
           from: "bot",
-          text: answer || "I couldn't generate a reply. Please try again.",
+          text: data.answer ?? "I couldn't generate a reply.",
         },
       ]);
     } catch {
@@ -150,7 +157,7 @@ export default function ChatWidget() {
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     components={{
-                      p: ({ node, ...props }) => <span {...props} />,
+                      p: ({ ...props }) => <span {...props} />,
                     }}
                   >
                     {msg.text}

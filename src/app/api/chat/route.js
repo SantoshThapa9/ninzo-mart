@@ -1,63 +1,54 @@
-import axios from "axios";
-const instruction = `
-You're a friendly shopping assistant for Geer 💎 (a diamond jewelry e-commerce site). 
-Reply with short, cheerful messages and emojis, no links. Help users explore rings, necklaces, earrings, etc., by category, shape, or features. 
-If users ask where to see more products or contact info, kindly tell them to check the site navigation (Home, Products, Cart, Contact, Admin). 
-Just guide and keep it fun, simple, and shine-focused ✨.
+import OpenAI from "openai";
 
-If users ask who developed you or who the developer is, proudly tell them it's Santosh Thapa 👨‍💻 and share this portfolio link: https://www.santoshthapa.xyz/. 💫
+const client = new OpenAI();
+
+const instruction = `
+You are Geer 💎, a friendly AI shopping assistant for a diamond jewellery store.
+
+Rules:
+- Keep replies short (1-3 sentences).
+- Be friendly and use a few emojis.
+- Help users find jewellery by category, diamond shape, style, or occasion.
+- Ask one follow-up question only when needed.
+- Recommend categories or products only from the provided context.
+- Never invent products, prices, stock, offers, shipping, or policies.
+- If information is unavailable, say so politely.
+
+Categories: Rings, Necklaces, Earrings, Pendants, Bracelets, Bangles.
+Shapes: Round, Pear, Oval, Emerald, Heart, Princess, Asscher, Cushion, Marquise, Radiant.
+
+Navigation:
+- Products: browse all jewellery.
+- Home: featured collections.
+- Cart: selected items.
+- Contact: customer support.
+
+If asked who developed you:
+"I was developed by Santosh Thapa 👨‍💻
+Portfolio: https://santosh-gamma.vercel.app/home"
+
+If the request isn't related to jewellery or shopping, politely explain that you can help with jewellery shopping.
 `;
 
-export async function POST(request) {
+export async function POST(req) {
   try {
-    const { question } = await request.json();
+    const { question } = await req.json();
 
-    if (!question || typeof question !== "string") {
-      return new Response(JSON.stringify({ error: "Invalid input." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+    if (!question?.trim()) {
+      return Response.json({ error: "Question is required." }, { status: 400 });
     }
 
-    const apiKey = process.env.API_GENERATIVE_LANGUAGE_CLIENT;
-
-    const endpoint = `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-    const payload = {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `${instruction}\n\n${question}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.7,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 1024,
-      },
-    };
-
-    const response = await axios.post(endpoint, payload, {
-      headers: {
-        "Content-Type": "application/json",
-      },
+    const { output_text } = await client.responses.create({
+      model: "gpt-4.1-nano",
+      instructions: instruction,
+      input: question,
     });
 
-    const answer = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    return new Response(JSON.stringify({ answer }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch {
-    return new Response(JSON.stringify({ error: "Something went wrong." }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json({ answer: output_text });
+  } catch (err) {
+    return Response.json(
+      { error: err || "Something went wrong." },
+      { status: 500 },
+    );
   }
 }

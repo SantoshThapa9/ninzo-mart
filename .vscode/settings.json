@@ -1,5 +1,7 @@
 {
   "editor.inlineSuggest.enabled": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
   "cursor.inlineSuggestions.enabled": true,
   "editor.suggest.showInlineSuggestions": true
 }

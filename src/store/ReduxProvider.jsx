@@ -1,13 +1,15 @@
 "use client";
 
 import { Provider } from "react-redux";
+import { SessionProvider } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import { persistStore, persistReducer } from "redux-persist";
-import storage from "redux-persist/lib/storage";
+import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 import cartReducer from "./cartSlice";
 import themeReducer, { initializeTheme } from "./SliceTheme";
 import authReducer from "./authSlice";
+import orderReducer from "./orderSlice";
 import Loader from "@/app/components/loader/loader";
 import { PersistGate } from "redux-persist/integration/react";
 import {
@@ -19,10 +21,22 @@ import {
   REGISTER,
 } from "redux-persist";
 
+const createNoopStorage = () => ({
+  getItem: async () => null,
+  setItem: async (_key, value) => value,
+  removeItem: async () => undefined,
+});
+
+const storage =
+  typeof window === "undefined"
+    ? createNoopStorage()
+    : createWebStorage("local");
+
 const rootReducer = combineReducers({
   theme: themeReducer,
   auth: authReducer,
   cart: cartReducer,
+  order: orderReducer,
 });
 
 const persistConfig = {
@@ -63,10 +77,12 @@ export function ReduxProvider({ children }) {
   if (!store || !persistor) return <Loader />;
 
   return (
-    <Provider store={store}>
-      <PersistGate loading={<Loader />} persistor={persistor}>
-        {children}
-      </PersistGate>
-    </Provider>
+    <SessionProvider>
+      <Provider store={store}>
+        <PersistGate loading={<Loader />} persistor={persistor}>
+          {children}
+        </PersistGate>
+      </Provider>
+    </SessionProvider>
   );
 }

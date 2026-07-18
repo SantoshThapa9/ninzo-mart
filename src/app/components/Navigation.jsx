@@ -7,16 +7,17 @@ import { useDispatch, useSelector } from "react-redux";
 import { toggleTheme } from "../../store/SliceTheme";
 import { RxCross2, RxHamburgerMenu } from "react-icons/rx";
 import dynamic from "next/dynamic";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { IoIosLogOut } from "react-icons/io";
-import { logout } from "@/store/authSlice";
+import { login, logout } from "@/store/authSlice";
+import { signOut, useSession } from "next-auth/react";
 
 const PiSunLight = dynamic(() =>
-  import("react-icons/pi").then((mod) => mod.PiSunLight)
+  import("react-icons/pi").then((mod) => mod.PiSunLight),
 );
 const PiMoonStarsLight = dynamic(() =>
-  import("react-icons/pi").then((mod) => mod.PiMoonStarsLight)
+  import("react-icons/pi").then((mod) => mod.PiMoonStarsLight),
 );
 
 export default function Navigation() {
@@ -25,11 +26,38 @@ export default function Navigation() {
   const theme = useSelector((state) => state.theme.mode);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const cartItems = useSelector((state) => state.cart.items || []);
+  const { data: session, status } = useSession();
   const itemCount = cartItems.reduce(
     (sum, item) => sum + (item.quantity || 0),
-    0
+    0,
   );
-  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
+  const reduxAuth = useSelector((state) => state.auth);
+  const isAuthenticated =
+    status === "authenticated" || reduxAuth?.isAuthenticated;
+  const userEmail = session?.user?.email || reduxAuth?.user?.email || "";
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      dispatch(
+        login({
+          id: session?.user?.id || "",
+          email: session?.user?.email || "",
+          name: session?.user?.name || "",
+          image: session?.user?.image || "",
+          // isAdmin: Boolean(session?.user?.isAdmin),
+        }),
+      );
+    } else if (status === "unauthenticated") {
+      dispatch(logout());
+    }
+  }, [
+    dispatch,
+    status,
+    session?.user?.id,
+    session?.user?.email,
+    session?.user?.name,
+    session?.user?.image,
+  ]);
 
   const navItems = [
     { href: "/", label: "Home", match: pathname === "/" },
@@ -44,13 +72,13 @@ export default function Navigation() {
       match: pathname === "/cart",
     },
     { href: "/contact", label: "Contact", match: pathname === "/contact" },
-    { href: "/admin", label: "Admin", match: pathname === "/admin" },
+    { href: "/orders", label: "Orders", match: pathname === "/orders" },
 
-    !isAuthenticated && {
-      href: "/login",
-      label: "Login",
-      match: pathname === "/login",
-    },
+    // !isAuthenticated && {
+    //   href: "/login",
+    //   label:
+    //   match: pathname === "/login",
+    // },
   ];
 
   // useEffect(() => {
@@ -78,13 +106,23 @@ export default function Navigation() {
   //     });
   //   }
   // };
-  const handleLogout = () => {
-    dispatch(logout());
-    Swal.fire({
-      icon: "success",
-      title: "You are now an user",
-      text: "You cannot add and delete products.",
-    });
+  const handleLogout = async () => {
+    try {
+      await signOut({ redirect: false });
+      dispatch(logout());
+      setSidebarOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: "Logged out",
+        text: "You have been signed out successfully.",
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Logout failed",
+        text: error.message || "Please try again.",
+      });
+    }
   };
   return (
     <>
@@ -110,6 +148,9 @@ export default function Navigation() {
           </button>
 
           <div className={styles.mainLinks}>
+            {isAuthenticated && userEmail && (
+              <span className={styles.userEmail}>{userEmail}</span>
+            )}
             {navItems.filter(Boolean).map((item) => (
               <Link
                 key={item.href}
@@ -135,11 +176,16 @@ export default function Navigation() {
               {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />}
               <span>Theme</span>
             </button>
-            {isAuthenticated && (
+
+            {isAuthenticated ? (
               <button onClick={handleLogout} className={styles.themeToggle}>
                 <IoIosLogOut />
                 Logout
               </button>
+            ) : (
+              <Link href="/login" className={styles.themeToggle}>
+                Login
+              </Link>
             )}
           </div>
         </div>
@@ -153,7 +199,9 @@ export default function Navigation() {
         >
           <RxCross2 />
         </button>
-
+        {isAuthenticated && userEmail && (
+          <span className={styles.userEmail}>{userEmail}</span>
+        )}
         {navItems.filter(Boolean).map((item) => (
           <Link
             key={item.href}
@@ -178,13 +226,26 @@ export default function Navigation() {
         >
           {theme === "light" ? <PiSunLight /> : <PiMoonStarsLight />} Theme
         </button>
-        {isAuthenticated && (
+
+        {isAuthenticated ? (
           <button onClick={handleLogout} className={styles.sidebarLink}>
             <IoIosLogOut />
             Logout
           </button>
+        ) : (
+          <Link href="/login" className={styles.sidebarLink}>
+            Login
+          </Link>
         )}
       </div>
+      {sidebarOpen && (
+        <div
+          className={styles.sidebarBackdrop}
+          onClick={() => setSidebarOpen(false)}
+          role="button"
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 }

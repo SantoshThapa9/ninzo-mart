@@ -37,8 +37,8 @@ const Footer = () => (
         Email: <a href="mailto:st8493510@gmail.com">st8493510@gmail.com</a>{" "}
         <br />
         Portfolio:{" "}
-        <a target="_blank" href="https://www.santoshthapa.xyz/">
-          www.santoshthapa.xyz
+        <a target="_blank" href="https://santosh-gamma.vercel.app/home/">
+          santosh-gamma.vercel.app
         </a>{" "}
         <br />
       </address>

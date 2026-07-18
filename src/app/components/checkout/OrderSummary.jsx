@@ -8,7 +8,7 @@ const OrderSummary = ({ onSubmit, checkoutData, onBack }) => {
   const calculateTotal = () => {
     return cartItems.reduce(
       (total, item) => total + item.price * item.quantity,
-      0
+      0,
     );
   };
 
@@ -73,9 +73,14 @@ const OrderSummary = ({ onSubmit, checkoutData, onBack }) => {
           <span>Shipping</span>
           <span>Free</span>
         </div>
+        <div className={styles.row}>
+          <span>Testing Offer</span>
+          <span>-₹{(calculateTotal() - 1).toLocaleString()}</span>
+        </div>
         <div className={`${styles.row} ${styles.total}`}>
           <span>Total</span>
-          <span>₹{calculateTotal().toLocaleString()}</span>
+          {/* <span>₹{calculateTotal().toLocaleString()}</span> */}
+          ₹1
         </div>
       </div>
 

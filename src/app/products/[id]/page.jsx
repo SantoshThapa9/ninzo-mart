@@ -47,7 +47,7 @@ export default function ProductDetailPage() {
       const data = await specificProduct.data;
       setProduct(data);
       const relatedProducts = await axios.get(
-        `/api/products?category=${data.category}`
+        `/api/products?category=${data.category}`,
       );
       const relatedProductsData = await relatedProducts.data;
       setRelatedProducts(relatedProductsData.products);
@@ -71,7 +71,7 @@ export default function ProductDetailPage() {
       Array.isArray(product.images) &&
       product.images.length > 0
         ? product.images
-        : [product.imageUrl];
+        : [product.imageUrl || product.image];
     // Filter falsy and duplicates
     return Array.from(new Set(base.filter(Boolean)));
   }, [product]);
@@ -118,7 +118,7 @@ export default function ProductDetailPage() {
       } catch (err) {
         console.error(
           "Error saving cart to DB:",
-          err?.response?.data || err?.message
+          err?.response?.data || err?.message,
         );
       }
     }
@@ -161,7 +161,9 @@ export default function ProductDetailPage() {
           showConfirmButton: false,
         });
       }
-    } catch {}
+    } catch (error) {
+      console.error("Error sharing product:", error);
+    }
   };
 
   if (loading) return <Loader />;
@@ -204,7 +206,7 @@ export default function ProductDetailPage() {
               className={styles.navLeft}
               onClick={() =>
                 setActiveImageIndex((prev) =>
-                  prev === 0 ? galleryImages.length - 1 : prev - 1
+                  prev === 0 ? galleryImages.length - 1 : prev - 1,
                 )
               }
               aria-label="Previous image"
@@ -222,7 +224,7 @@ export default function ProductDetailPage() {
               className={styles.navRight}
               onClick={() =>
                 setActiveImageIndex((prev) =>
-                  prev === galleryImages.length - 1 ? 0 : prev + 1
+                  prev === galleryImages.length - 1 ? 0 : prev + 1,
                 )
               }
               aria-label="Next image"
@@ -252,8 +254,8 @@ export default function ProductDetailPage() {
                     i < Math.floor(product.rating)
                       ? styles.starFilled
                       : i < product.rating
-                      ? styles.starHalf
-                      : ""
+                        ? styles.starHalf
+                        : ""
                   }
                 />
               ))}
@@ -268,7 +270,7 @@ export default function ProductDetailPage() {
               {formatPrice(
                 product.newPrice && product.newPrice < product.price
                   ? product.newPrice
-                  : product.price
+                  : product.price,
               )}
             </span>
             {product.newPrice && product.newPrice < product.price && (
@@ -375,11 +377,11 @@ export default function ProductDetailPage() {
             </details>
           </div>
 
-          {isAuthenticated && (
+          {/* {isAuthenticated && (
             <div className={styles.adminActions}>
               <Button onClick={handleDelete}>Delete Product</Button>
             </div>
-          )}
+          )} */}
         </div>
       </div>
 
@@ -391,8 +393,8 @@ export default function ProductDetailPage() {
             .slice(0, 8)
             .map((p) => (
               <Link
-                href={`/products/${p._id}`}
-                key={p._id}
+                href={`/products/${p._id || p.slug || encodeURIComponent(p.name)}`}
+                key={p._id || p.slug || p.name}
                 className={pStyles.productCard}
               >
                 <div>
@@ -408,7 +410,7 @@ export default function ProductDetailPage() {
                 <p>
                   MRP:{" "}
                   {formatPrice(
-                    p.newPrice && p.newPrice < p.price ? p.newPrice : p.price
+                    p.newPrice && p.newPrice < p.price ? p.newPrice : p.price,
                   )}
                 </p>
               </Link>
