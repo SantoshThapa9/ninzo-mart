@@ -118,6 +118,7 @@ export default function Home() {
     return () => clearInterval(interval);
   }, []);
 
+
   const getNewProducts = async () => {
     try {
       const res = await fetch("/api/products?sort=newest&limit=6");
