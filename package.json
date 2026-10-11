@@ -2,14 +2,13 @@
   "name": "geer",
   "version": "0.2.0",
   "private": true,
-  "description": "Shop exquisite diamond jewellery at Geer. Elegant rings, earrings, necklaces & bangles. E-commerce site created by Santosh Thapa.",
+  "description": "Geer is Santosh Thapa's e-commerce shop and store project in India, featuring jewellery and online shopping.",
   "author": "Santosh Thapa",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "postbuild": "next-sitemap"
+    "lint": "next lint"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -25,7 +24,6 @@
     "mongoose": "^8.17.0",
     "next": "^16.2.10",
     "next-auth": "^4.24.14",
-    "next-sitemap": "^4.2.3",
     "openai": "^6.47.0",
     "razorpay": "^2.9.6",
     "react": "^19.1.1",
@@ -42,7 +40,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.2.10",
+    "eslint-config-next": "^16.4.0",
     "globals": "^17.7.0"
   }
 }

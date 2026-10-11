@@ -50,6 +50,13 @@ export default function ProductsPage() {
     "Everyday",
     "Custom Made",
   ];
+  const sortOptions = [
+    { value: "default", label: "Recommended" },
+    { value: "newest", label: "Newest arrivals" },
+    { value: "lowToHigh", label: "Price: low to high" },
+    { value: "highToLow", label: "Price: high to low" },
+    { value: "highestRating", label: "Top rated" },
+  ];
   const [series, setSeries] = useState(["All"]);
   const priceRanges = [
     { label: "All", min: 0, max: Infinity },
@@ -124,12 +131,10 @@ export default function ProductsPage() {
         setHasMore(data.hasMore);
         setProducts(data.products);
       } catch (err) {
-     
         console.error(
           "Failed to fetch filtered products:",
           err?.message || err,
         );
-      
       } finally {
         loadingRef.current = false;
         setLoading(false);
@@ -316,6 +321,7 @@ export default function ProductsPage() {
       <div className={styles.layout}>
         <aside
           className={`${styles.sidebar} ${isSidebarOpen && styles.openSidebar}`}
+          aria-label="Product filters"
         >
           <button
             className={styles.sidebarClose}
@@ -325,23 +331,17 @@ export default function ProductsPage() {
             <X size={18} />
           </button>
           <div className={styles.filterGroup}>
-            <h4>Sort By Price</h4>
-            {[
-              "default",
-              "newest",
-              "lowToHigh",
-              "highToLow",
-              "highestRating",
-            ].map((val) => (
-              <label key={val}>
+            <h4>Sort by</h4>
+            {sortOptions.map(({ value, label }) => (
+              <label key={value}>
                 <input
                   type="radio"
                   name="sortOrder"
-                  value={val}
-                  checked={sortOrder === val}
+                  value={value}
+                  checked={sortOrder === value}
                   onChange={(e) => setSortOrder(e.target.value)}
                 />
-                <span>{val}</span>
+                <span>{label}</span>
               </label>
             ))}
           </div>
@@ -373,6 +373,14 @@ export default function ProductsPage() {
             ))}
           </div>
         </aside>
+        {isSidebarOpen && (
+          <button
+            className={styles.filterBackdrop}
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
 
         <section className={styles.mainContent}>
           <div className={styles.productsGrid}>

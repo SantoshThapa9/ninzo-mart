@@ -1,9 +1,0 @@
-# *
-User-agent: *
-Allow: /
-
-# Host
-Host: https://geer.vercel.app
-
-# Sitemaps
-Sitemap: https://geer.vercel.app/sitemap.xml

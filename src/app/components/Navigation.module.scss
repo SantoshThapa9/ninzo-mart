@@ -202,3 +202,280 @@
   z-index: 1500;
   backdrop-filter: blur(2px);
 }
+
+.nav {
+  background: color-mix(in srgb, var(--background-color) 94%, transparent);
+  box-shadow: 0 4px 18px rgba(38, 32, 21, 0.04);
+
+  .offerBanner {
+    background: #29251e;
+    color: #f7f0e3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    padding: 0.45rem 1rem;
+  }
+
+  .container {
+    max-width: 1440px;
+    min-height: 72px;
+    padding: 0.65rem clamp(1rem, 4vw, 3.5rem);
+  }
+
+  .logo {
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .gradientText {
+    background: none;
+    -webkit-text-fill-color: var(--accent-color2);
+    color: var(--accent-color2);
+    letter-spacing: -0.06em;
+    font-family: Georgia, "Times New Roman", serif;
+    &:first-child {
+      font-size: 2rem;
+    }
+    &:last-child {
+      font-family: var(--font-roboto);
+      font-size: 0.95rem;
+      letter-spacing: 0;
+    }
+    &:only-child {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      letter-spacing: -0.06em;
+    }
+  }
+
+  .mainLinks {
+    gap: clamp(0.1rem, 1vw, 0.75rem);
+  }
+
+  .navLink,
+  .themeToggle {
+    min-height: 42px;
+    border-radius: 999px;
+    padding: 0.55rem clamp(0.65rem, 1.2vw, 1rem);
+    color: var(--text-color2);
+    font-weight: 600;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+    &:hover {
+      border-bottom: 0;
+      color: var(--accent-color2);
+      background: var(--background-color2);
+    }
+    &.active {
+      border-bottom: 0;
+      color: var(--accent-color2);
+      background: var(--text-bg);
+    }
+  }
+
+  .navLink .cartCount {
+    position: static;
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    color: #fff;
+    font-size: 0.72rem;
+  }
+
+  .userEmail {
+    color: var(--text-color2);
+  }
+
+  @media (max-width: 768px) {
+    .container {
+      min-height: 60px;
+      padding: 0.4rem 1rem;
+    }
+  }
+}
+
+@media (min-width: 769px) {
+  .nav {
+    .container {
+      min-height: 78px;
+      padding-right: clamp(1.5rem, 5vw, 4.5rem);
+      padding-left: clamp(1.5rem, 5vw, 4.5rem);
+    }
+
+    .mainLinks {
+      gap: clamp(0.35rem, 1.2vw, 1.1rem);
+    }
+
+    .navLink,
+    .themeToggle {
+      position: relative;
+      min-height: 44px;
+      padding: 0.6rem clamp(0.55rem, 1vw, 0.9rem);
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-color2);
+      font-size: 0.84rem;
+      letter-spacing: 0.025em;
+
+      &::after {
+        position: absolute;
+        right: 0.8rem;
+        bottom: 0.15rem;
+        left: 0.8rem;
+        height: 1px;
+        transform: scaleX(0);
+        transform-origin: center;
+        background: var(--accent-color);
+        content: "";
+        transition: transform 180ms ease;
+      }
+
+      &:hover,
+      &.active {
+        border-bottom: 0;
+        background: transparent;
+        color: var(--accent-color2);
+      }
+
+      &:hover::after,
+      &.active::after {
+        transform: scaleX(1);
+      }
+    }
+
+    .themeToggle {
+      gap: 0.45rem;
+      color: var(--text-color2);
+    }
+
+    .userEmail {
+      max-width: 150px;
+      padding-right: 0.9rem;
+      border-right: 1px solid var(--border-color);
+      font-size: 0.76rem;
+    }
+
+    .navLink .cartCount {
+      min-width: 18px;
+      height: 18px;
+      margin-left: 0.1rem;
+      background: var(--accent-color2);
+      font-size: 0.68rem;
+    }
+  }
+}
+
+.sidebar {
+  width: min(90vw, 380px);
+  padding: 0 1.25rem 1.5rem;
+  overflow-y: auto;
+  background: var(--background-color);
+  border-left: 1px solid var(--border-color);
+  box-shadow: -20px 0 60px rgba(30, 25, 17, 0.16);
+
+  .sidebarHeader {
+    margin: 0 -1.25rem 0.75rem;
+    padding: 3.25rem 1.5rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--background-color2);
+
+    span {
+      color: var(--accent-color2);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+    }
+
+    h2 {
+      margin: 0.45rem 0 0.25rem;
+      color: var(--text-color);
+      font-family: var(--font-dancing);
+      font-size: 1.8rem;
+      font-weight: 500;
+    }
+
+    p {
+      color: var(--text-color2);
+      font-size: 0.84rem;
+    }
+  }
+
+  .sidebarLink {
+    min-height: 50px;
+    margin: 0.2rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--text-color2);
+    font-weight: 600;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+
+    &:hover {
+      color: var(--accent-color2);
+      border-color: var(--border-color);
+      background: var(--background-color2);
+    }
+
+    &.active {
+      border-color: color-mix(in srgb, var(--accent-color) 28%, transparent);
+      background: var(--text-bg);
+      color: var(--accent-color2);
+    }
+  }
+
+  .userEmail {
+    display: block;
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--background-color);
+    color: var(--text-color2);
+    overflow-wrap: anywhere;
+    font-size: 0.82rem;
+  }
+
+  .closeButton {
+    z-index: 1;
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--background-color);
+    color: var(--text-color);
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+    &:hover {
+      background: var(--text-bg);
+      color: var(--accent-color2);
+    }
+  }
+}
+
+.sidebarBackdrop {
+  background: rgba(29, 25, 19, 0.42);
+  backdrop-filter: blur(3px);
+}
+
+.themeToggle,
+.sidebarLink {
+  border-radius: 999px;
+}
+
+@media (max-width: 380px) {
+  .nav .offerBanner {
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+}

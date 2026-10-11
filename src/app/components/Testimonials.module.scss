@@ -1,4 +1,5 @@
-.testimonials {
+@at-root {
+  .testimonials {
   margin-top: clamp(3rem, 10vw, 6rem);
   overflow: hidden;
 }
@@ -11,6 +12,7 @@
 
   @media (min-width: 768px) {
     padding: 0 1.5rem;
+    }
   }
 }
 
@@ -149,6 +151,43 @@
 
   &:hover {
     opacity: 0.5;
+  }
+
+  .testimonials {
+    margin-top: clamp(3rem, 7vw, 6rem);
+  }
+
+  .sectionTitle {
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+
+  .content {
+    border-color: var(--border-color);
+    border-radius: 4px;
+    background: var(--background-color);
+    box-shadow: var(--surface-shadow);
+  }
+
+  .navButton {
+    border-color: var(--border-color);
+    color: var(--text-color);
+    box-shadow: var(--surface-shadow);
+  }
+
+  @media (max-width: 600px) {
+    .carousel {
+      min-height: 390px;
+    }
+    .navButton.prev {
+      left: 0.25rem;
+    }
+    .navButton.next {
+      right: 0.25rem;
+    }
+    .content {
+      padding: 1.25rem 2.5rem;
+    }
   }
 
   &.prev {

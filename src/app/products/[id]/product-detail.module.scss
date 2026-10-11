@@ -3,7 +3,8 @@
   padding: 4rem;
 }
 
-.container {
+@at-root {
+  .container {
   margin-top: clamp(20px, 5vw, 40px);
 
   .productDetail {
@@ -16,6 +17,79 @@
     @media (min-width: 992px) {
       grid-template-columns: 1.2fr 1fr;
       gap: clamp(2rem, 6vw, 4rem);
+    }
+
+    @at-root {
+      .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      .productDetail {
+        gap: clamp(1.5rem, 4vw, 4rem);
+        .gallery {
+          .mainImage {
+            border-radius: 4px;
+            border-color: var(--border-color);
+            background: var(--background-color2);
+          }
+          .thumb {
+            border-radius: 4px;
+            border-color: var(--border-color);
+          }
+        }
+        .infoSection {
+          top: 96px;
+          .header {
+            font-family: var(--font-dancing);
+            font-size: clamp(1.7rem, 3vw, 2.5rem);
+            font-weight: 500;
+            letter-spacing: -0.035em;
+          }
+          .metaRow {
+            .category,
+            .series {
+              background: var(--text-bg);
+              color: var(--accent-color2);
+            }
+          }
+          .priceRow .oldPrice {
+            color: var(--text-color2);
+          }
+          .purchasePanel .quantityControl {
+            border-radius: 4px;
+            border-color: var(--border-color);
+          }
+          .uspRow .uspItem,
+          .accordion details {
+            border-radius: 4px;
+            border-color: var(--border-color);
+            background: var(--background-color2);
+          }
+          .accordion details summary {
+            font-family: var(--font-roboto);
+          }
+        }
+      }
+      }
+
+      @media (max-width: 991px) {
+      .container .productDetail .infoSection {
+        position: static;
+      }
+      }
+
+      @media (max-width: 560px) {
+      .container {
+        margin-top: 1rem;
+        .productDetail {
+          gap: 1.25rem;
+          padding: 0 0.75rem;
+          .infoSection .uspRow {
+            grid-template-columns: 1fr;
+          }
+        }
+      }
+      }
+      }
     }
 
     .gallery {

@@ -135,8 +135,7 @@ export default function Navigation() {
 
         <div className={styles.container}>
           <Link href="/" className={styles.logo}>
-            <p className={styles.gradientText}>Geer.</p>
-            <span className={styles.gradientText}>in</span>
+            <p className={styles.gradientText}>Geer</p>
           </Link>
 
           <button
@@ -199,6 +198,11 @@ export default function Navigation() {
         >
           <RxCross2 />
         </button>
+        <div className={styles.sidebarHeader}>
+          <span>GEER</span>
+          <h2>Explore</h2>
+          <p>Find something made to be treasured.</p>
+        </div>
         {isAuthenticated && userEmail && (
           <span className={styles.userEmail}>{userEmail}</span>
         )}
@@ -206,7 +210,10 @@ export default function Navigation() {
           <Link
             key={item.href}
             href={item.href}
-            className={styles.sidebarLink}
+            className={`${styles.sidebarLink} ${
+              item.match ? styles.active : ""
+            }`}
+            aria-current={item.match ? "page" : undefined}
             onClick={() => setSidebarOpen(false)}
           >
             {item.label}{" "}

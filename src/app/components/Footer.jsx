@@ -26,8 +26,7 @@ const Footer = () => (
 
     <section className={styles.companyInfo}>
       <div className={styles.logo}>
-        <p className={styles.gradientText}>Geer.</p>
-        <span className={styles.gradientText}>in</span>
+        <p className={styles.gradientText}>Geer</p>
       </div>
       <address>
         3rd Floor, Maple Plaza, opposite Zenith Mall, Downtown Street, Mumbai{" "}
@@ -105,7 +104,7 @@ const Footer = () => (
 
     <div className={styles.copyright}>
       <span>{new Date().getFullYear()}</span>
-      <strong> Geer.</strong>
+      <strong> Geer</strong>
     </div>
   </footer>
 );

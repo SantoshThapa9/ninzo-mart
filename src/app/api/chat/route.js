@@ -39,7 +39,7 @@ export async function POST(req) {
     }
 
     const { output_text } = await client.responses.create({
-      model: "gpt-4.1-nano",
+      model: "gpt-6-luna",
       instructions: instruction,
       input: question,
     });
