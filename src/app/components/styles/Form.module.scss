@@ -91,7 +91,7 @@
     border: 0;
     border-radius: 4px;
     background: var(--accent-color2);
-    color: #fff;
+    color: var(--accent-contrast);
     font-weight: 700;
     cursor: pointer;
     transition:
@@ -108,9 +108,34 @@
     margin-bottom: 1rem;
     padding: 0.75rem 1rem;
     border-radius: 4px;
-    background: rgba(216, 0, 12, 0.12);
-    color: #d8000c;
+    background: var(--danger-bg);
+    color: var(--danger-color);
     font-weight: 600;
+  }
+
+  .confirmationNotice {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    background: var(--success-bg);
+    color: var(--success-color);
+    font-weight: 600;
+  }
+
+  .resendButton {
+    margin-top: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-color2);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
   }
 
   .passwordToggle {
@@ -162,7 +187,7 @@
     color: var(--accent-color2);
     &:hover {
       background: var(--accent-color2);
-      color: #fff;
+      color: var(--accent-contrast);
     }
   }
 
@@ -207,6 +232,14 @@
     &:hover {
       border-color: var(--accent-color);
       box-shadow: var(--surface-shadow);
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      &:hover {
+        border-color: var(--border-color);
+        box-shadow: none;
+      }
     }
   }
 

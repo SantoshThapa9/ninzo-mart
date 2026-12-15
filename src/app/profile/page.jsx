@@ -1,6 +1,5 @@
 "use client";
 
-import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
@@ -8,9 +7,10 @@ import Swal from "sweetalert2";
 import Button from "@/app/components/button/button";
 import styles from "@/app/components/styles/Form.module.scss";
 import { User, Mail, LogOut, ShoppingBag } from "lucide-react";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
 
 export default function ProfilePage() {
-  const { data: session, status } = useSession();
+  const { user, status, signOut } = useSupabaseAuth();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,7 +41,7 @@ export default function ProfilePage() {
 
     if (result.isConfirmed) {
       setIsLoading(true);
-      await signOut({ redirect: false });
+      await signOut();
       Swal.fire({
         icon: "success",
         title: "Logged Out",
@@ -69,7 +69,9 @@ export default function ProfilePage() {
                 <User size={20} className={styles.infoIcon} />
                 <div>
                   <p className={styles.infoLabel}>Name</p>
-                  <p className={styles.infoValue}>{session?.user?.name}</p>
+                  <p className={styles.infoValue}>
+                    {user?.user_metadata?.name || user?.user_metadata?.full_name || user?.email}
+                  </p>
                 </div>
               </div>
 
@@ -77,7 +79,7 @@ export default function ProfilePage() {
                 <Mail size={20} className={styles.infoIcon} />
                 <div>
                   <p className={styles.infoLabel}>Email</p>
-                  <p className={styles.infoValue}>{session?.user?.email}</p>
+                  <p className={styles.infoValue}>{user?.email}</p>
                 </div>
               </div>
             </div>

@@ -1,115 +1,162 @@
 .footer {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.8fr);
+  column-gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
   width: 100%;
-  padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 5vw, 4.5rem) 1.5rem;
-  border-top: 1px solid var(--border-color);
-  background: var(--background-color2);
+  padding: 2.5rem clamp(1rem, 5vw, 4rem) 1rem;
+  border-top: 3px double
+    color-mix(in srgb, var(--accent-color2) 58%, var(--border-color));
+  background: linear-gradient(
+    180deg,
+    var(--background-color2) 0%,
+    color-mix(in srgb, var(--background-color2) 92%, var(--accent-color) 8%)
+      100%
+  );
   color: var(--text-color);
 
   .subscribe {
-    max-width: 620px;
-    margin: 0 auto clamp(2.5rem, 5vw, 4rem);
-    text-align: center;
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    margin: 0 0 1.5rem;
+    padding: 0 0 1.5rem;
+    border-bottom: 1px solid var(--border-color);
 
     h4 {
-      margin-bottom: 1.25rem;
-      font-family: var(--font-dancing);
-      font-size: clamp(1.5rem, 3vw, 2.1rem);
-      font-weight: 500;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     form {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 0.75rem;
 
+      align-items: center;
+      gap: 0.65rem;
       div {
         display: flex;
+        flex: 1;
         align-items: center;
         gap: 0.6rem;
-        min-width: min(100%, 320px);
-        padding: 0 0.9rem;
+        min-width: 0;
+        padding: 0 0.85rem;
         border: 1px solid var(--border-color);
-        border-radius: 4px;
+        border-radius: 2px;
         background: var(--background-color);
       }
 
       svg {
         color: var(--accent-color);
+        flex: 0 0 auto;
       }
 
       input {
         width: 100%;
         max-width: 100%;
+
         margin: 0;
-        padding: 0.8rem 0;
+        padding: 0.65rem 0;
         border: 0;
         background: transparent;
+
         color: var(--text-color);
-        font-size: 1rem;
+        font-size: 0.9rem;
         &:focus {
           outline: none;
         }
       }
 
       button {
-        min-height: 46px;
+        min-height: 40px;
+        border-radius: 2px;
       }
     }
   }
 
   .companyInfo {
-    max-width: 620px;
-    margin: 0 auto 2.5rem;
+    grid-column: 1;
+    max-width: none;
+    margin: 0 0 1.5rem;
+    padding: 0.5rem 0 0;
     color: var(--text-color2);
-    font-size: 0.875rem;
-    text-align: center;
+    font-size: 0.84rem;
+    text-align: left;
 
     .logo {
       display: flex;
-      align-items: baseline;
-      justify-content: center;
-      margin-bottom: 0.6rem;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
       font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .brandLogo {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
     }
 
     .gradientText {
       background: none;
       color: var(--accent-color2);
       -webkit-text-fill-color: var(--accent-color2);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.5rem;
       font-weight: 700;
-      &:first-child {
-        font-size: 2rem;
-      }
-      &:last-child {
-        font-family: var(--font-roboto);
-        font-size: 1rem;
-      }
-      &:only-child {
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 2rem;
-      }
+      letter-spacing: -0.035em;
     }
 
     address {
+      max-width: 38ch;
+      margin: 0;
       font-style: normal;
-      line-height: 1.8;
+      line-height: 1.75;
       a {
         color: var(--accent-color2);
         font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: color-mix(
+          in srgb,
+          var(--accent-color2) 35%,
+          transparent
+        );
+        text-underline-offset: 3px;
+
+        &:hover {
+          text-decoration-color: currentColor;
+        }
       }
     }
 
     .social {
       display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      margin-top: 1rem;
+      justify-content: flex-start;
+      gap: 0.75rem;
+      margin-top: 0.85rem;
       a {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid var(--border-color);
+        border-radius: 50%;
         color: var(--text-color2);
-        font-size: 1.2rem;
+        font-size: 1rem;
+        transition:
+          color 160ms ease,
+          border-color 160ms ease,
+          background 160ms ease;
+
         &:hover {
+          border-color: var(--accent-color2);
+          background: color-mix(in srgb, var(--accent-color2) 9%, transparent);
           color: var(--accent-color2);
         }
       }
@@ -117,32 +164,35 @@
   }
 
   .links {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    max-width: 1100px;
-    gap: 2rem;
-    margin: 0 auto 2.5rem;
-    padding: 0 clamp(1rem, 5vw, 4rem);
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 1.5rem;
+    max-width: none;
+    margin: 0 0 1.5rem;
+    padding: 0.65rem 0 0;
 
     div {
-      flex: 1 1 180px;
       h4 {
-        margin-bottom: 0.9rem;
+        margin-bottom: 0.8rem;
         color: var(--text-color);
-        font-family: var(--font-roboto);
-        font-size: 0.75rem;
-        letter-spacing: 0.12em;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
       }
       ul {
         padding: 0;
         list-style: none;
         li {
-          margin-bottom: 0.7rem;
+          margin-bottom: 0.55rem;
           color: var(--text-color2);
-          font-size: 0.82rem;
-          line-height: 1.5;
-          cursor: pointer;
+          font-size: 0.76rem;
+          letter-spacing: 0.035em;
+          line-height: 1.3;
+          transition: color 160ms ease;
+
           &:hover {
             color: var(--accent-color2);
           }
@@ -152,27 +202,105 @@
   }
 
   hr {
-    max-width: 1100px;
+    grid-column: 1 / -1;
     height: 1px;
-    margin: 0 auto 1.5rem;
+    margin: 0 0 0.5rem;
     border: 0;
-    background: var(--border-color);
+    background: color-mix(
+      in srgb,
+      var(--accent-color2) 34%,
+      var(--border-color)
+    );
   }
 
   .portfolio,
   .copyright {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.25rem;
     color: var(--text-color2);
-    font-size: 0.8rem;
-    text-align: center;
+    font-size: 0.76rem;
+  }
+
+  .portfolio {
+    grid-column: 1;
+    text-align: left;
+
+    a {
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 3px;
+      transition:
+        color 160ms ease,
+        text-decoration-color 160ms ease;
+
+      &:hover {
+        color: var(--accent-color2);
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+
+  .copyright {
+    grid-column: 2;
+    text-align: right;
+  }
+}
+
+@media (max-width: 800px) {
+  .footer {
+    display: block;
+    padding-top: 2rem;
+
+    .subscribe {
+      margin-bottom: 1.25rem;
+    }
+
+    .companyInfo {
+      margin-bottom: 1.5rem;
+    }
+
+    .links {
+      margin-bottom: 1.5rem;
+    }
+
+    .portfolio,
+    .copyright {
+      text-align: center;
+    }
+
+    hr {
+      margin-bottom: 0.75rem;
+    }
   }
 }
 
 @media (max-width: 520px) {
   .footer {
-    .subscribe form {
-      flex-direction: column;
+    padding: 1rem 0.75rem 0.5rem;
+
+    .subscribe {
       align-items: stretch;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-bottom: 1.25rem;
+      text-align: left;
+
+      h4 {
+        white-space: normal;
+      }
+
+      form {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    .companyInfo {
+      padding-top: 0;
+    }
+
+    .subscribe form {
+      gap: 0.6rem;
+
       div,
       button {
         width: 100%;
@@ -180,10 +308,28 @@
     }
 
     .links {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 0;
-      gap: 1.5rem 1rem;
+      gap: 1.25rem 0.75rem;
+
+      div {
+        min-width: 0;
+
+        h4 {
+          font-size: 0.95rem;
+        }
+
+        ul li {
+          font-size: 0.72rem;
+        }
+      }
+    }
+
+    hr {
+      margin-top: 0.25rem;
+    }
+
+    .portfolio,
+    .copyright {
+      font-size: 0.72rem;
     }
   }
 }

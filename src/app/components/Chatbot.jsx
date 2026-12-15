@@ -95,15 +95,15 @@ export default function ChatWidget() {
     <>
       <button
         aria-label="Toggle chatbot"
-        title="Chat with Geer Assistant"
+        title="Chat with Ninzo Mart Assistant"
         onClick={() => setOpen((v) => !v)}
         className={styles.chatBtn}
       >
         <Image
-          src={"/favicon.ico"}
+          src="/ninzomart.png"
           width={40}
           height={40}
-          alt="Geer Assistant"
+          alt="Ninzo Mart Assistant"
         />
       </button>
       {open && (
@@ -112,14 +112,14 @@ export default function ChatWidget() {
             <div className={styles.brand}>
               <div className={styles.brandAvatar} aria-hidden>
                 <Image
-                  src={"/favicon.ico"}
+                  src="/ninzomart.png"
                   width={40}
                   height={40}
-                  alt="Geer Assistant"
+                  alt="Ninzo Mart Assistant"
                 />
               </div>
               <div className={styles.brandText}>
-                <span className={styles.brandName}>Geer Assistant</span>
+                <span className={styles.brandName}>Ninzo Mart Assistant</span>
                 <span className={styles.brandStatus}>
                   <span className={styles.statusDot} /> Online
                 </span>
@@ -146,10 +146,10 @@ export default function ChatWidget() {
                 {msg.from === "bot" && (
                   <div className={styles.avatar} aria-hidden>
                     <Image
-                      src={"/favicon.ico"}
+                      src="/ninzomart.png"
                       width={40}
                       height={40}
-                      alt="Geer Assistant"
+                      alt="Ninzo Mart Assistant"
                     />
                   </div>
                 )}

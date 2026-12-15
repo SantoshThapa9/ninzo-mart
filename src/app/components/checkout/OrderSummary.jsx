@@ -1,13 +1,14 @@
 "use client";
-import { useSelector } from "react-redux";
+import { useShopping } from "@/lib/supabase/ShoppingProvider";
 import styles from "./OrderSummary.module.scss";
 import Button from "@/app/components/button/button";
 import Image from "next/image";
+import { getEffectivePrice } from "@/lib/checkout";
 const OrderSummary = ({ onSubmit, checkoutData, onBack }) => {
-  const cartItems = useSelector((state) => state.cart.items || []);
+  const { cartItems } = useShopping();
   const calculateTotal = () => {
     return cartItems.reduce(
-      (total, item) => total + item.price * item.quantity,
+      (total, item) => total + getEffectivePrice(item) * item.quantity,
       0,
     );
   };
@@ -58,7 +59,7 @@ const OrderSummary = ({ onSubmit, checkoutData, onBack }) => {
               </div>
             </div>
             <div className={styles.itemPrice}>
-              ₹{(item.price * item.quantity).toLocaleString()}
+              ₹{(getEffectivePrice(item) * item.quantity).toLocaleString()}
             </div>
           </div>
         ))}
@@ -74,13 +75,8 @@ const OrderSummary = ({ onSubmit, checkoutData, onBack }) => {
           <span>Free</span>
         </div>
         <div className={styles.row}>
-          <span>Testing Offer</span>
-          <span>-₹{(calculateTotal() - 1).toLocaleString()}</span>
-        </div>
-        <div className={`${styles.row} ${styles.total}`}>
           <span>Total</span>
-          {/* <span>₹{calculateTotal().toLocaleString()}</span> */}
-          ₹1
+          <span>₹{calculateTotal().toLocaleString("en-IN")}</span>
         </div>
       </div>
 

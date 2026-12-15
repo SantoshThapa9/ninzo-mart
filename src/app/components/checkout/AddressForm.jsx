@@ -1,20 +1,40 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./AddressForm.module.scss";
 import Button from "@/app/components/button/button";
+import { useShopping } from "@/lib/supabase/ShoppingProvider";
 
-const AddressForm = ({ onSubmit, initialValues = {} }) => {
+const emptyAddress = {
+  fullName: "",
+  phoneNumber: "",
+  addressLine1: "",
+  addressLine2: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
+const emptyInitialValues = {};
+
+const AddressForm = ({
+  onSubmit,
+  initialValues = emptyInitialValues,
+  resetOnSubmit = false,
+}) => {
+  const { addresses: savedAddresses, addAddress } = useShopping();
   const [formData, setFormData] = useState({
-    fullName: "",
-    phoneNumber: "",
-    addressLine1: "",
-    addressLine2: "",
-    city: "",
-    state: "",
-    pincode: "",
+    ...emptyAddress,
     ...initialValues,
   });
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedAddressId, setSelectedAddressId] = useState(
+    initialValues.id || "",
+  );
+
+  useEffect(() => {
+    setFormData({ ...emptyAddress, ...initialValues });
+    setSelectedAddressId(initialValues.id || "");
+  }, [initialValues]);
 
   const validate = () => {
     const newErrors = {};
@@ -39,14 +59,70 @@ const AddressForm = ({ onSubmit, initialValues = {} }) => {
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
-    onSubmit(formData);
+    if (isSubmitting || !validate()) return;
+    setIsSubmitting(true);
+    const address = {
+      ...formData,
+      contactLine1: formData.addressLine1,
+      contactLine2: formData.addressLine2,
+    };
+    try {
+      await addAddress(address);
+      onSubmit(address);
+      if (resetOnSubmit) {
+        setFormData(emptyAddress);
+        setSelectedAddressId("");
+        setErrors({});
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const selectSavedAddress = (address) => {
+    setSelectedAddressId(address.id);
+    setFormData({ ...emptyAddress, ...address });
+    setErrors({});
   };
 
   return (
     <form className={styles.addressForm} onSubmit={handleSubmit}>
+      {savedAddresses.length > 0 && (
+        <div className={styles.savedAddresses}>
+          <h2>Select a saved address</h2>
+          {savedAddresses.map((address, index) => (
+            <label
+              key={address.id}
+              className={
+                selectedAddressId === address.id
+                  ? styles.selectedAddress
+                  : styles.savedAddress
+              }
+            >
+              <input
+                type="radio"
+                name="savedAddress"
+                checked={selectedAddressId === address.id}
+                onChange={() => selectSavedAddress(address)}
+              />
+              <span>
+                <strong>Address {index + 1}</strong>
+                <b>{address.fullName}</b>
+                {address.addressLine1}
+                {address.addressLine2 ? `, ${address.addressLine2}` : ""}
+                <br />
+                {address.city}, {address.state} - {address.pincode}
+                <br />
+                Phone: {address.phoneNumber}
+              </span>
+            </label>
+          ))}
+          <p>Or add a different address below.</p>
+        </div>
+      )}
+
       <div className={styles.formGroup}>
         <input
           type="text"
@@ -153,7 +229,13 @@ const AddressForm = ({ onSubmit, initialValues = {} }) => {
       </div>
 
       
-      <Button type="submit">Continue</Button>
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting
+          ? "Saving..."
+          : resetOnSubmit
+            ? "Save address"
+            : "Continue"}
+      </Button>
     </form>
   );
 };

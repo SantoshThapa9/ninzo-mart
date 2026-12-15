@@ -1,20 +1,19 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import styles from "./checkout.module.scss";
 import AddressForm from "../components/checkout/AddressForm";
 import OrderSummary from "../components/checkout/OrderSummary";
 import PaymentForm from "../components/checkout/PaymentForm";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
 
 const CheckoutPage = () => {
-  const { data: session, status } = useSession();
+  const { status } = useSupabaseAuth();
   const router = useRouter();
   const [activeStep, setActiveStep] = useState(0);
   const [checkoutData, setCheckoutData] = useState({
     contact: {},
     orderDetails: null,
-    userId: session?.user?.id || "",
   });
 
   // Redirect to login if not authenticated
@@ -24,26 +23,6 @@ const CheckoutPage = () => {
     }
   }, [status, router]);
 
-  // Persist and restore checkout state
-  useEffect(() => {
-    const savedData = localStorage.getItem("checkoutData");
-    const savedStep = localStorage.getItem("checkoutActiveStep");
-    if (savedData) {
-      const parsed = JSON.parse(savedData);
-      setCheckoutData({ ...parsed, userId: session?.user?.id || parsed.userId || "" });
-    }
-    if (savedStep) {
-      setActiveStep(Number(savedStep));
-    }
-  }, [session?.user?.id]);
-
-  useEffect(() => {
-    localStorage.setItem("checkoutData", JSON.stringify(checkoutData));
-  }, [checkoutData]);
-
-  useEffect(() => {
-    localStorage.setItem("checkoutActiveStep", activeStep);
-  }, [activeStep]);
 
   if (status === "loading") {
     return <div className={styles.checkoutContainer}><p>Loading...</p></div>;

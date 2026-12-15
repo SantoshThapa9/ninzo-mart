@@ -2,31 +2,85 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn, getSession } from "next-auth/react";
 import Swal from "sweetalert2";
-import axios from "axios";
 import styles from "@/app/components/styles/Form.module.scss";
 import clsx from "clsx";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { useDispatch } from "react-redux";
-import { login } from "@/store/authSlice";
+import { createClient } from "@/lib/supabase/client";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
+
+const HOME_PATH = "/";
+
+function getSafeCallbackUrl(value) {
+  const baseUrl = "https://ninzo-mart.invalid";
+  try {
+    const callbackUrl = new URL(value, baseUrl);
+    return callbackUrl.origin === baseUrl
+      ? `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`
+      : HOME_PATH;
+  } catch {
+    return HOME_PATH;
+  }
+}
+
+function getGoogleSignInErrorMessage(error) {
+  const message = error instanceof Error ? error.message : "";
+  if (/unsupported provider|provider is not enabled/i.test(message)) {
+    return "Google sign-in is not enabled for this Supabase project. Enable Google in Supabase Dashboard under Authentication → Sign In / Providers.";
+  }
+  return message || "Google sign-in failed. Please try again.";
+}
+
+function getEmailAuthErrorMessage(error) {
+  const message = error instanceof Error ? error.message : "";
+  if (/email address not authorized/i.test(message)) {
+    return "We could not send the email. Please contact support.";
+  }
+  return message || "Could not send the email. Please try again.";
+}
+
+function getEmailConfirmationRedirect() {
+  return `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+    HOME_PATH,
+  )}`;
+}
+
+function getPasswordResetRedirect() {
+  return `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+    "/reset-password",
+  )}`;
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/products";
-  const isSignup = searchParams.get("mode") === "signup";
+  const requestedCallbackUrl = searchParams.get("callbackUrl") || HOME_PATH;
+  const callbackUrl = getSafeCallbackUrl(requestedCallbackUrl);
+  const { refreshProfile } = useSupabaseAuth();
+  const isAdminAccess = searchParams.get("accountType") === "admin";
+  const isSignup = !isAdminAccess && searchParams.get("mode") === "signup";
+  const callbackError =
+    searchParams.get("error") === "suspended"
+      ? "This account is suspended. Contact support if you believe this is a mistake."
+      : searchParams.get("error") === "auth" ||
+          searchParams.get("error") === "google"
+        ? "The authentication link could not be completed. Please request a new one and try again."
+      : "";
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [mode, setMode] = useState(isSignup ? "signup" : "login");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(callbackError);
+  const [confirmationMessage, setConfirmationMessage] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
+    accessPassword: "",
   });
+  const googleSignInDisabled = isLoading || isAdminAccess;
 
   const handleChange = (e) => {
     const { id, value } = e.target;
@@ -35,102 +89,182 @@ export default function LoginPage() {
       [id]: value,
     }));
     setError("");
+    if (id === "email") {
+      setConfirmationMessage("");
+      setResetMessage("");
+    }
   };
 
+  const verifyAdminAccess = async () => {
+    const response = await fetch("/api/account/verify-admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessPassword: formData.accessPassword }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Failed to verify admin access");
+    }
+  };
+
+  const getDestination = () => {
+    if (callbackUrl !== HOME_PATH) return callbackUrl;
+    if (isAdminAccess) return "/admin";
+    return HOME_PATH;
+  };
+
+  const handleResendConfirmation = async () => {
+    const email = formData.email.trim();
+    if (!email) {
+      setError("Enter your email address above to resend the confirmation email.");
+      return;
+    }
+
+    setIsResending(true);
+    setError("");
+    try {
+      const { error: resendError } = await createClient().auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: getEmailConfirmationRedirect() },
+      });
+      if (resendError) throw resendError;
+      setConfirmationMessage(
+        `Confirmation email resent to ${email}. Check your inbox and spam folder.`,
+      );
+    } catch (resendError) {
+      setError(getEmailAuthErrorMessage(resendError));
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
+    setConfirmationMessage("");
+    setResetMessage("");
+    let signInSucceeded = false;
+    let existingAccountSignIn = false;
 
     try {
-      if (mode === "signup") {
+      if (mode === "forgot-password") {
+        const email = formData.email.trim();
+        if (!email) throw new Error("Enter your email address.");
+
+        const { error: resetError } =
+          await createClient().auth.resetPasswordForEmail(email, {
+            redirectTo: getPasswordResetRedirect(),
+          });
+        if (resetError) throw resetError;
+
+        setResetMessage(
+          "If an account exists for that email, a password reset link will be sent. Check your inbox and spam folder.",
+        );
+        return;
+      } else if (mode === "signup") {
         if (formData.password.length < 6) {
           throw new Error("Password must be at least 6 characters long");
         }
 
-        const res = await axios.post("/api/users", {
-          name: formData.email.split("@")[0] || "User",
-          email: formData.email,
+        const supabase = createClient();
+        const email = formData.email.trim();
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
           password: formData.password,
+          options: {
+            data: { name: email.split("@")[0] || "User" },
+            emailRedirectTo: getEmailConfirmationRedirect(),
+          },
         });
+        const isExistingAccountError =
+          signUpError?.code === "user_already_exists" ||
+          signUpError?.code === "email_exists" ||
+          /user already registered/i.test(signUpError?.message || "");
+        if (signUpError && !isExistingAccountError) throw signUpError;
 
-        if (res.status === 201) {
-          Swal.fire({
-            icon: "success",
-            title: "Account Created!",
-            text: "Your account has been created successfully. Logging you in...",
-            timer: 2000,
-          });
+        existingAccountSignIn =
+          isExistingAccountError ||
+          (!data?.session && data?.user?.identities?.length === 0);
 
-          // Auto-login after signup
-          const signInRes = await signIn("credentials", {
-            email: formData.email,
-            password: formData.password,
-            redirect: false,
-          });
-
-          if (signInRes?.ok) {
-            const session = await getSession();
-            dispatch(
-              login({
-                id: res.data.user.id || session?.user?.id || "",
-                email: formData.email,
-                name: res.data.user.name || formData.email.split("@")[0] || "User",
-                image: "",
-                isAdmin: Boolean(session?.user?.isAdmin),
-              }),
-            );
-            router.push(callbackUrl);
-          } else {
-            throw new Error(signInRes?.error || "Login failed after signup");
-          }
+        if (!data?.session && !existingAccountSignIn) {
+          setConfirmationMessage(
+            `Check your email at ${email} to confirm your account. Check your spam folder too. Contact support if it does not arrive.`,
+          );
+          return;
         }
-      } else {
-        // Login flow
+
+        if (existingAccountSignIn) {
+          setMode("login");
+        } else {
+          await refreshProfile();
+          router.push(HOME_PATH);
+          return;
+        }
+      }
+
+      if (mode === "login" || existingAccountSignIn) {
         if (!formData.email || !formData.password) {
           throw new Error("Email and password are required");
         }
+        if (isAdminAccess && !formData.accessPassword) {
+          throw new Error("The admin access code is required");
+        }
 
-        const signInRes = await signIn("credentials", {
-          email: formData.email,
+        const supabase = createClient();
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: formData.email.trim(),
           password: formData.password,
-          redirect: false,
         });
+        if (signInError) throw signInError;
+        signInSucceeded = true;
 
-        if (signInRes?.error) {
-          throw new Error(signInRes.error);
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("account_type,is_suspended")
+          .eq("id", data.user.id)
+          .single();
+        if (profileError) throw profileError;
+        if (profile.is_suspended) {
+          await supabase.auth.signOut();
+          throw new Error("This account is suspended. Contact support for assistance.");
         }
+        if (isAdminAccess && profile.account_type !== "admin") {
+          await supabase.auth.signOut();
+          throw new Error("This account does not have admin access.");
+        }
+        if (isAdminAccess) {
+          await verifyAdminAccess();
+        }
+        await refreshProfile();
 
-        if (signInRes?.ok) {
-          const session = await getSession();
-          dispatch(
-            login({
-              id: session?.user?.id || "",
-              email: formData.email,
-              name: session?.user?.name || formData.email.split("@")[0] || "User",
-              image: session?.user?.image || "",
-              isAdmin: Boolean(session?.user?.isAdmin),
-            }),
-          );
-          Swal.fire({
-            icon: "success",
-            title: "Welcome Back!",
-            text: "You have been logged in successfully.",
-            timer: 1500,
-          });
-          router.push(callbackUrl);
-        } else {
-          throw new Error("Sign in failed");
-        }
+        Swal.fire({
+          icon: "success",
+          title: "Welcome Back!",
+          text: "You have been logged in successfully.",
+          timer: 1500,
+        });
+        router.push(getDestination());
       }
     } catch (err) {
-      setError(err.message || "An error occurred");
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: err.message || "An error occurred",
-      });
+      if (signInSucceeded) {
+        const { error: signOutError } = await createClient().auth.signOut();
+        if (signOutError) console.error("Could not sign out after failed login:", signOutError.message);
+      }
+      const errorMessage =
+        (mode === "signup" && !existingAccountSignIn) ||
+        mode === "forgot-password"
+          ? getEmailAuthErrorMessage(err)
+          : err.message || "An error occurred";
+      setError(errorMessage);
+      if (mode !== "forgot-password") {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: errorMessage,
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -138,8 +272,41 @@ export default function LoginPage() {
 
   const toggleMode = () => {
     setMode(mode === "login" ? "signup" : "login");
-    setFormData({ email: "", password: "" });
+    setFormData({
+      email: "",
+      password: "",
+      accessPassword: "",
+    });
     setError("");
+    setConfirmationMessage("");
+    setResetMessage("");
+  };
+
+  const handleBackToLogin = () => {
+    setMode("login");
+    setError("");
+    setResetMessage("");
+  };
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const { error: oauthError } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+            mode === "signup" ? HOME_PATH : getDestination(),
+          )}`,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (oauthError) throw oauthError;
+    } catch (err) {
+      setError(getGoogleSignInErrorMessage(err));
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -147,17 +314,40 @@ export default function LoginPage() {
       <div className={styles.card}>
         <header className={styles.header}>
           <h1 className={styles.title}>
-            {mode === "login" ? "Welcome Back" : "Create Account"}
+            {mode === "signup"
+              ? "Create Account"
+              : mode === "forgot-password"
+                ? "Forgot Password"
+                : "Welcome Back"}
           </h1>
           <p className={styles.description}>
-            {mode === "login"
-              ? "Sign in with your email to continue shopping"
-              : "Create an account with your email to start shopping"}
+            {isAdminAccess
+              ? "Sign in with your admin account and enter the admin access code"
+              : mode === "signup"
+                ? "Create your customer account with email or Google"
+                : mode === "forgot-password"
+                  ? "Enter your email and we’ll send a link to reset your password."
+                  : mode === "login"
+                ? "Sign in with email or Google to continue"
+                : ""}
           </p>
         </header>
 
         <form onSubmit={handleSubmit} className={styles.form}>
           {error && <div className={styles.errorMessage}>{error}</div>}
+          {confirmationMessage && (
+            <div className={styles.confirmationNotice} role="status">
+              <p>{confirmationMessage}</p>
+              <button
+                className={styles.resendButton}
+                disabled={isLoading || isResending}
+                onClick={handleResendConfirmation}
+                type="button"
+              >
+                {isResending ? "Sending..." : "Resend confirmation email"}
+              </button>
+            </div>
+          )}
 
           <div className={styles.formGroup}>
             <label htmlFor="email" className={styles.label}>
@@ -175,47 +365,87 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className={styles.formGroup}>
-            <label htmlFor="password" className={styles.label}>
-              Password
-            </label>
-            <Lock className={styles.icon} size={16} />
-            <input
-              type={showPassword ? "text" : "password"}
-              id="password"
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={handleChange}
-              className={clsx(styles.input, styles.inputWithIcon)}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className={styles.passwordToggle}
-              aria-label="Toggle password visibility"
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
+          {mode !== "forgot-password" && (
+            <div className={styles.formGroup}>
+              <label htmlFor="password" className={styles.label}>
+                Password
+              </label>
+              <Lock className={styles.icon} size={16} />
+              <input
+                type={showPassword ? "text" : "password"}
+                id="password"
+                placeholder="••••••••"
+                value={formData.password}
+                onChange={handleChange}
+                className={clsx(styles.input, styles.inputWithIcon)}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className={styles.passwordToggle}
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          )}
+
+          {isAdminAccess && (
+            <div className={styles.formGroup}>
+              <label htmlFor="accessPassword" className={styles.label}>
+                Admin access code
+              </label>
+              <Lock className={styles.icon} size={16} />
+              <input
+                type="password"
+                id="accessPassword"
+                value={formData.accessPassword}
+                onChange={handleChange}
+                className={clsx(styles.input, styles.inputWithIcon)}
+                autoComplete="off"
+                required
+              />
+            </div>
+          )}
 
           <button type="submit" disabled={isLoading} className={styles.button}>
             {isLoading
-              ? "Processing..."
-              : mode === "login"
-                ? "Sign In"
-                : "Create Account"}
+              ? mode === "forgot-password"
+                ? "Sending reset link..."
+                : "Processing..."
+              : mode === "signup"
+                ? "Create Account"
+                : mode === "forgot-password"
+                  ? "Send reset link"
+                  : "Sign In"}
           </button>
+          {mode === "login" && !isAdminAccess && (
+            <p className={styles.footerText}>
+              <button
+                className={styles.footerLink}
+                onClick={() => {
+                  setMode("forgot-password");
+                  setError("");
+                  setResetMessage("");
+                }}
+                type="button"
+              >
+                Forgot password?
+              </button>
+            </p>
+          )}
         </form>
 
-        <div className={styles.divider}>OR</div>
-
-        <div className={styles.altAuth}>
+        {!isAdminAccess && mode !== "forgot-password" && (
+          <>
+            <div className={styles.divider}>OR</div>
+            <div className={styles.altAuth}>
           <button
             type="button"
-            onClick={() => signIn("google", { callbackUrl })}
+            onClick={handleGoogleSignIn}
             className={styles.googleBtn}
-            disabled={isLoading}
+            disabled={googleSignInDisabled}
           >
             <svg viewBox="0 0 24 24" width="20" height="20">
               <path
@@ -237,22 +467,46 @@ export default function LoginPage() {
             </svg>
             Continue with Google
           </button>
-        </div>
+            </div>
+          </>
+        )}
 
-        <div className={styles.footer}>
-          <p>
-            {mode === "login"
-              ? "Don't have an account? "
-              : "Already have an account? "}
-            <button
-              type="button"
-              onClick={toggleMode}
-              className={styles.footerLink}
-            >
-              {mode === "login" ? "Sign Up" : "Sign In"}
-            </button>
-          </p>
-        </div>
+        {!isAdminAccess && mode === "forgot-password" && (
+          <div className={styles.footer}>
+            <p>
+              Remembered it?{" "}
+              <button
+                type="button"
+                onClick={handleBackToLogin}
+                className={styles.footerLink}
+              >
+                Back to Sign In
+              </button>
+            </p>
+          </div>
+        )}
+
+        {!isAdminAccess && mode !== "forgot-password" && (
+          <div className={styles.footer}>
+            <p>
+              {mode === "login"
+                ? "Don't have an account? "
+                : "Already have an account? "}
+              <button
+                type="button"
+                onClick={toggleMode}
+                className={styles.footerLink}
+              >
+                {mode === "login" ? "Sign Up" : "Sign In"}
+              </button>
+            </p>
+          </div>
+        )}
+        {resetMessage && (
+          <div className={styles.confirmationNotice} role="status">
+            {resetMessage}
+          </div>
+        )}
       </div>
     </div>
   );

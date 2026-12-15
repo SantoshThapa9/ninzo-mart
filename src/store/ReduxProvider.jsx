@@ -1,17 +1,19 @@
 "use client";
 
-import { Provider } from "react-redux";
-import { SessionProvider } from "next-auth/react";
+import { Provider, useDispatch } from "react-redux";
 import { useEffect, useState } from "react";
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import { persistStore, persistReducer } from "redux-persist";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 import cartReducer from "./cartSlice";
+import wishlistReducer from "./wishlistSlice";
+import addressReducer from "./addressSlice";
 import themeReducer, { initializeTheme } from "./SliceTheme";
-import authReducer from "./authSlice";
 import orderReducer from "./orderSlice";
 import Loader from "@/app/components/loader/loader";
 import { PersistGate } from "redux-persist/integration/react";
+import { AuthProvider } from "@/lib/supabase/AuthProvider";
+import { ShoppingProvider } from "@/lib/supabase/ShoppingProvider";
 import {
   FLUSH,
   REHYDRATE,
@@ -34,21 +36,31 @@ const storage =
 
 const rootReducer = combineReducers({
   theme: themeReducer,
-  auth: authReducer,
   cart: cartReducer,
+  wishlist: wishlistReducer,
+  addresses: addressReducer,
   order: orderReducer,
 });
 
 const persistConfig = {
   key: "root",
+  version: 3,
   storage,
-  whitelist: ["auth", "cart", "theme"],
+  whitelist: ["theme"],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+function ThemeInitializer() {
+  const dispatch = useDispatch();
+  useEffect(() => {
+    dispatch(initializeTheme());
+  }, [dispatch]);
+  return null;
+}
+
 function createStore() {
-  const store = configureStore({
+  return configureStore({
     reducer: persistedReducer,
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
@@ -57,8 +69,6 @@ function createStore() {
         },
       }),
   });
-
-  return store;
 }
 
 export function ReduxProvider({ children }) {
@@ -67,9 +77,7 @@ export function ReduxProvider({ children }) {
 
   useEffect(() => {
     const newStore = createStore();
-    const newPersistor = persistStore(newStore, undefined, () => {
-      newStore.dispatch(initializeTheme());
-    });
+    const newPersistor = persistStore(newStore);
     setStore(newStore);
     setPersistor(newPersistor);
   }, []);
@@ -77,12 +85,15 @@ export function ReduxProvider({ children }) {
   if (!store || !persistor) return <Loader />;
 
   return (
-    <SessionProvider>
-      <Provider store={store}>
-        <PersistGate loading={<Loader />} persistor={persistor}>
-          {children}
-        </PersistGate>
-      </Provider>
-    </SessionProvider>
+    <Provider store={store}>
+      <AuthProvider>
+        <ShoppingProvider>
+          <PersistGate loading={<Loader />} persistor={persistor}>
+            <ThemeInitializer />
+            {children}
+          </PersistGate>
+        </ShoppingProvider>
+      </AuthProvider>
+    </Provider>
   );
 }

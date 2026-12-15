@@ -1,22 +1,42 @@
-import connectDB from "@/lib/mongoose";
-import Product from "@/models/Product";
-import mongoose from "mongoose";
+import { createClient } from "@/lib/supabase/server";
+import { normalizeProduct, productColumns } from "@/lib/products";
+import { demoProducts } from "@/lib/demoProducts";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  await connectDB();
-
-  let product = null;
-  if (mongoose.Types.ObjectId.isValid(id)) {
-    product = await Product.findById(id)
-      .select("name description slug imageUrl image images category")
-      .lean();
-  }
+  let product =
+    demoProducts.find(
+      (item) => item.id === id || item._id === id || item.slug === id,
+    ) || null;
 
   if (!product) {
-    product = await Product.findOne({ $or: [{ slug: id }, { name: id }] })
-      .select("name description slug imageUrl image images category")
-      .lean();
+    const supabase = await createClient();
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        id,
+      );
+    let result = isUuid
+      ? await supabase
+          .from("products")
+          .select(productColumns)
+          .eq("id", id)
+          .maybeSingle()
+      : await supabase
+          .from("products")
+          .select(productColumns)
+          .eq("slug", id)
+          .maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data && !isUuid) {
+      result = await supabase
+        .from("products")
+        .select(productColumns)
+        .eq("name", id)
+        .limit(1)
+        .maybeSingle();
+      if (result.error) throw result.error;
+    }
+    product = result.data ? normalizeProduct(result.data) : null;
   }
 
   if (!product) {
@@ -29,13 +49,13 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const identifier = product.slug || product._id.toString();
+  const identifier = product.slug || product._id;
   const description =
     product.description?.trim() ||
-    `Shop ${product.name} from Geer, Santosh Thapa's jewellery store in India.`;
+    `Shop ${product.name} from ${product.seller?.store_name || "an independent seller"} on Ninzo Mart, a multi-vendor marketplace.`;
   const image =
     product.imageUrl || product.image || product.images?.[0] || undefined;
-  const title = `${product.name} | ${product.category || "Jewellery"}`;
+  const title = `${product.name} | ${product.category || "Ninzo Mart"}`;
   const canonical = `/products/${encodeURIComponent(identifier)}`;
 
   return {

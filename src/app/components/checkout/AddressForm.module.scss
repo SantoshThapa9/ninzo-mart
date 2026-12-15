@@ -39,6 +39,58 @@
   gap: 1rem;
 }
 
+.savedAddresses {
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  p {
+    color: var(--text-color2);
+  }
+}
+
+.savedAddress,
+.selectedAddress {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+
+  input {
+    width: auto;
+    min-height: auto;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    color: var(--text-color2);
+    line-height: 1.45;
+  }
+
+  strong {
+    color: var(--accent-color2);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  b {
+    color: var(--text-color);
+  }
+}
+
+.selectedAddress {
+  border-color: var(--accent-color2);
+  background: var(--text-bg);
+}
+
 @media (max-width: 560px) {
   .formRow {
     grid-template-columns: 1fr;

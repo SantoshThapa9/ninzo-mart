@@ -5,7 +5,7 @@ export default function robots() {
       allow: "/",
       disallow: ["/api/"],
     },
-    sitemap: "https://geer.vercel.app/sitemap.xml",
-    host: "https://geer.vercel.app",
+    sitemap: "https://ninzomart.vercel.app/sitemap.xml",
+    host: "https://ninzomart.vercel.app",
   };
 }

@@ -1,45 +1,101 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./PaymentForm.module.scss";
 import Button from "@/app/components/button/button";
 import Swal from "sweetalert2";
-import { useSelector, useDispatch } from "react-redux";
+import { useDispatch } from "react-redux";
 import { setOrderLoading } from "@/store/orderSlice";
-import { clearCart } from "@/store/cartSlice";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
+import { useShopping } from "@/lib/supabase/ShoppingProvider";
 
 const PaymentForm = ({ checkoutData }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [selectedOption, setSelectedOption] = useState("online");
+  const [selectedOption] = useState("online");
+  const { status } = useSupabaseAuth();
   const contact = checkoutData.contact || {};
-  const cartItems = useSelector((state) => state.cart.items || []);
+  const { cartItems, clearCart, loading: shoppingLoading } = useShopping();
+  const checkoutItems =
+    cartItems.length > 0
+      ? cartItems
+      : Array.isArray(checkoutData.orderDetails?.items)
+        ? checkoutData.orderDetails.items
+        : [];
+
+  const getCheckoutItems = async () => {
+    if (checkoutItems.length > 0) return checkoutItems;
+
+    if (status === "authenticated") {
+      try {
+        const response = await fetch("/api/cart", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const serverItems = data.cart?.items || [];
+          if (serverItems.length > 0) return serverItems;
+        }
+      } catch {
+        // Fall back to local guest checkout data.
+      }
+    }
+
+    return [];
+  };
 
   const handlePayment = async () => {
     setLoading(true);
     setError("");
     try {
+      const paymentItems = await getCheckoutItems();
+      if (!Array.isArray(paymentItems) || paymentItems.length === 0) {
+        throw new Error(
+          "Your cart is empty. Add at least one product before payment.",
+        );
+      }
+
+      const normalizedItems = paymentItems
+        .map((item) => ({
+          productId: item.productId || item._id || item.id,
+          quantity: Number(item.quantity || 1),
+          isDemo: Boolean(item.isDemo),
+          name: item.name,
+          price: Number(item.newPrice ?? item.price ?? 0),
+          imageUrl: item.imageUrl || item.image || "",
+        }))
+        .filter((item) => item.productId);
+
+      if (normalizedItems.length === 0) {
+        throw new Error("The cart contains no valid products.");
+      }
+
       const res = await fetch("/api/razorpay-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          // amount: checkoutData.orderDetails?.total,
-          amount: 1,
-          currency: "INR",
+          items: normalizedItems,
         }),
       });
       const order = await res.json();
-      if (!order.id) throw new Error(order.error || "Order creation failed");
+      if (!res.ok || !order.id) {
+        throw new Error(order.error || "Order creation failed");
+      }
+      if (order.amount !== 100) {
+        throw new Error("Test payment amount is invalid.");
+      }
 
       if (!window.Razorpay) {
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
         script.async = true;
         document.body.appendChild(script);
-        await new Promise((resolve) => {
+        await new Promise((resolve, reject) => {
           script.onload = resolve;
+          script.onerror = () => reject(new Error("Could not load Razorpay checkout"));
         });
       }
 
@@ -47,29 +103,21 @@ const PaymentForm = ({ checkoutData }) => {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: order.amount,
         currency: order.currency,
-        name: "Geer",
-        description: "Order Payment",
+        name: "Ninzo Mart",
+        description: "Ninzo Mart - ₹1 Testing Payment (Fake Order)",
         order_id: order.id,
-        image: "/favicon.ico",
+        image: "/ninzomart.png",
         handler: async function (response) {
           try {
             const createOrderRes = await fetch("/api/orders", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                userId: checkoutData.userId,
-                items: cartItems.map((item) => ({
-                  id: item.id || item._id,
-                  productId: item.productId || item._id || item.id,
-                  name: item.name,
-                  price: item.price,
-                  quantity: item.quantity,
-                  imageUrl: item.imageUrl,
-                })),
-                total: checkoutData.orderDetails?.total || 1,
+                items: normalizedItems,
                 contactInfo: contact,
                 paymentId: response.razorpay_payment_id,
-                paymentMethod: "online",
+                razorpayOrderId: response.razorpay_order_id,
+                razorpaySignature: response.razorpay_signature,
               }),
             });
 
@@ -80,26 +128,33 @@ const PaymentForm = ({ checkoutData }) => {
 
             const orderData = {
               id: createOrderData.order?.id || "pending",
-              items: cartItems,
-              total: checkoutData.orderDetails?.total || 1,
+              items: paymentItems,
+              total: createOrderData.order?.total || order.total,
               status: "Processing",
-              tracking: "Your order is being prepared for shipment.",
+              tracking:
+                "Project test order - fake processing; expected delivery in 3 days.",
               contactInfo: contact,
               cooldownDuration: 300,
               paymentId: response.razorpay_payment_id,
             };
 
             dispatch(setOrderLoading(orderData));
-            dispatch(clearCart());
+            await clearCart();
+            setLoading(false);
 
             Swal.fire({
               icon: "success",
               title: "Payment Successful",
-              text: "Payment ID: " + response.razorpay_payment_id,
+              text:
+                "This order was placed for testing purposes. " +
+                "A ₹1 test payment was made through Razorpay. " +
+                "Payment ID: " +
+                response.razorpay_payment_id,
             }).then(() => {
-              router.push(`/orders/${orderData.id}`);
+              router.push("/orders");
             });
           } catch (error) {
+            setLoading(false);
             Swal.fire({
               icon: "error",
               title: "Order failed",
@@ -107,30 +162,23 @@ const PaymentForm = ({ checkoutData }) => {
             });
           }
         },
+        modal: {
+          ondismiss: () => setLoading(false),
+        },
         prefill: {
           contact: contact.phoneNumber,
         },
         remember_customer: false,
         theme: {
-          color: "#2165ca",
+          color: "#b95d2d",
         },
       };
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (err) {
       setError("Payment failed: " + err.message);
-    } finally {
       setLoading(false);
     }
-  };
-
-  const handleCodOrder = () => {
-    Swal.fire({
-      icon: "info",
-      title: "Sorry",
-      text: "Cash on Delivery not Available",
-      timer: 2000,
-    });
   };
 
   return (
@@ -152,40 +200,22 @@ const PaymentForm = ({ checkoutData }) => {
       <div className={styles.paymentSummary}>
         <p>
           Amount to Pay: ₹1
-          {/* {checkoutData.orderDetails?.total?.toLocaleString?.() || 0} */}
+        </p>
+        <p>
+          This is a project testing payment. Only a ₹1 test payment is
+          processed through Razorpay.
         </p>
       </div>
 
       <div className={styles.paymentOptions}>
         <div
-          className={`${styles.paymentOption} ${
-            selectedOption === "cod" ? styles.active : ""
-          }`}
-          onClick={() => setSelectedOption("cod")}
+          className={`${styles.paymentOption} ${styles.active}`}
         >
           <input
             type="radio"
             name="payment"
-            checked={selectedOption === "cod"}
-            onChange={() => {}}
-          />
-          <div className={styles.optionContent}>
-            <strong>Cash on Delivery</strong>
-            <p>Pay in cash when you receive your order</p>
-          </div>
-        </div>
-
-        <div
-          className={`${styles.paymentOption} ${
-            selectedOption === "online" ? styles.active : ""
-          }`}
-          onClick={() => setSelectedOption("online")}
-        >
-          <input
-            type="radio"
-            name="payment"
-            checked={selectedOption === "online"}
-            onChange={() => {}}
+            checked
+            readOnly
           />
           <div className={styles.optionContent}>
             <strong>Online Payment</strong>
@@ -197,14 +227,10 @@ const PaymentForm = ({ checkoutData }) => {
       {error && <div className={styles.errorMessage}>{error}</div>}
 
       <Button
-        onClick={selectedOption === "online" ? handlePayment : handleCodOrder}
-        disabled={loading}
+        onClick={handlePayment}
+        disabled={loading || shoppingLoading}
       >
-        {loading
-          ? "Processing..."
-          : selectedOption === "online"
-            ? "Pay Now"
-            : "Place Order (COD)"}
+        {loading ? "Processing..." : "Pay ₹1 with Razorpay"}
       </Button>
     </div>
   );

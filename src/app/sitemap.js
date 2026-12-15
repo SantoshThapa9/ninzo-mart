@@ -1,9 +1,8 @@
-import connectDB from "@/lib/mongoose";
-import Product from "@/models/Product";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const siteUrl = "https://geer.vercel.app";
+const siteUrl = "https://ninzomart.vercel.app";
 
 function absoluteImageUrl(image) {
   try {
@@ -15,22 +14,22 @@ function absoluteImageUrl(image) {
 }
 
 export default async function sitemap() {
-  await connectDB();
-  const products = await Product.find(
-    {},
-    { slug: 1, updatedAt: 1, imageUrl: 1, image: 1 },
-  ).lean();
+  const supabase = await createClient();
+  const { data: products, error } = await supabase
+    .from("products")
+    .select("id,slug,updated_at,image_url,image");
+  if (error) throw error;
 
-  const productUrls = products.map((product) => {
-    const identifier = product.slug || product._id.toString();
-    const images = [product.imageUrl, product.image]
+  const productUrls = (products || []).map((product) => {
+    const identifier = product.slug || product.id;
+    const images = [product.image_url, product.image]
       .filter(Boolean)
       .map(absoluteImageUrl)
       .filter(Boolean);
 
     return {
       url: `${siteUrl}/products/${encodeURIComponent(identifier)}`,
-      ...(product.updatedAt ? { lastModified: product.updatedAt } : {}),
+      ...(product.updated_at ? { lastModified: product.updated_at } : {}),
       changeFrequency: "weekly",
       priority: 0.7,
       ...(images.length ? { images: [...new Set(images)] } : {}),
@@ -48,6 +47,18 @@ export default async function sitemap() {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    ...[
+      "clothing",
+      "electronics",
+      "jewelry",
+      "footwear",
+      "kitchen",
+      "beauty",
+    ].map((category) => ({
+      url: `${siteUrl}/products/${category}`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    })),
     {
       url: `${siteUrl}/contact`,
       changeFrequency: "monthly",

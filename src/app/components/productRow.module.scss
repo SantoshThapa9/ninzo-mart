@@ -1,67 +1,198 @@
 .productRow {
   display: flex;
-  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  gap: clamp(0.5rem, 1.2vw, 0.75rem);
+  padding: 0.1rem 0.1rem 0.4rem;
   overflow-x: auto;
-  padding: 0 0.1rem 1.25rem;
-  scroll-padding-left: 1rem;
-  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.25rem;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
 
-  &::-webkit-scrollbar-track {
-    background: none;
+.productCard {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 clamp(210px, 22vw, 255px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--background-color2);
+  color: var(--text-color);
+  scroll-snap-align: start;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+
+  &:focus-visible {
+    outline: 3px solid var(--accent-color);
+    outline-offset: 2px;
   }
 
-  &::-webkit-scrollbar {
-    height: 8px;
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--surface-shadow);
+
+    .productImage {
+      transform: scale(1.035);
+    }
+  }
+}
+
+.productMedia,
+.productCard > div:first-child {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(185px, 21vw, 245px);
+  overflow: hidden;
+  background: #f0eee9;
+
+  > img,
+  > div {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.productImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.productSummary {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: 0.65rem;
+
+  h3 {
+    display: -webkit-box;
+    min-height: 2.7em;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.category {
+  color: var(--accent-color2);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.seller {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.3rem;
+  overflow: hidden;
+  color: var(--text-color2);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 0.94rem;
+}
+
+.priceLine {
+  display: flex;
+  min-height: 1.4rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.1rem;
+}
+
+.originalPrice {
+  color: var(--text-color2);
+  font-size: 0.72rem;
+}
+
+.priceMeta {
+  color: var(--text-color2);
+  font-size: 0.7rem;
+}
+
+.discountBadge {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.productMeta {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  color: var(--text-color2);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loadMoreSentinel {
+  flex: 0 0 1px;
+  min-height: 1px;
+}
+
+@media (max-width: 620px) {
+  .productRow {
+    gap: 0.6rem;
   }
 
   .productCard {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    cursor: pointer;
-    color: var(--text-color);
-    scroll-snap-align: start;
+    flex-basis: min(78vw, 250px);
+  }
 
-    div {
-      width: clamp(200px, 30vw, 400px);
-      height: clamp(200px, 30vw, 400px);
-      overflow: hidden;
-      border-radius: 4px;
-      background: var(--background-color2);
+  .productMedia,
+  .productCard > div:first-child {
+    height: clamp(170px, 58vw, 215px);
+  }
 
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 250ms ease;
-      }
-    }
+  .productSummary {
+    padding: 0.55rem;
+  }
+}
 
-    &:hover div img {
-      transform: scale(1.035);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .productCard,
+  .productImage {
+    transition: none;
+  }
 
-    h4 {
-      margin-top: 0.75rem;
-      font-family: var(--font-roboto);
-      font-size: 0.95rem;
-      font-weight: 700;
-      line-height: 1.4;
-    }
+  .productCard:hover {
+    transform: none;
 
-    span {
-      color: var(--text-color2);
-      font-size: 0.82rem;
-    }
-
-    .category {
-      color: var(--accent-color2);
-    }
-
-    p {
-      margin-top: 0.5rem;
-      font-size: 0.92rem;
-      font-weight: 700;
+    .productImage {
+      transform: none;
     }
   }
 }

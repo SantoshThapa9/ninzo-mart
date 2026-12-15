@@ -7,12 +7,13 @@
   align-items: center;
   width: clamp(40px, 5vw, 50px);
   height: clamp(40px, 5vw, 50px);
+  padding: 5px;
   border-radius: 999px;
-  background: var(--accent-color);
+  background: var(--background-color);
+  border: 1px solid var(--text-color2);
   cursor: pointer;
   transition: transform 0.3 ease;
 
-  border: none;
   &:hover {
     transform: translateY(-2px);
   }
@@ -158,8 +159,8 @@
     height: 28px;
     width: 28px;
     border-radius: 50%;
-    background: var(--accent-color);
-    color: #fff;
+    background: var(--accent-color2);
+    color: var(--accent-contrast);
     flex-shrink: 0;
     display: flex;
     justify-content: center;
@@ -188,8 +189,8 @@
   }
 
   .user .bubble {
-    background: var(--accent-color);
-    color: #fff;
+    background: var(--accent-color2);
+    color: var(--accent-contrast);
     border-bottom-right-radius: 4px;
   }
 
@@ -269,7 +270,7 @@
       font-size: 18px;
       height: 40px;
       width: 40px;
-      color: #fff;
+      color: var(--accent-contrast);
       background: var(--accent-color);
       border: none;
       border-radius: 12px;

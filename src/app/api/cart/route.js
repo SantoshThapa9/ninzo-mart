@@ -1,81 +1,233 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongoose";
-import Cart from "@/models/Cart";
-import User from "@/models/User";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { demoProducts } from "@/lib/demoProducts";
+import { ensureDemoProductInDatabase } from "@/lib/demoCatalogDatabase";
 
-export async function GET(req) {
+const productFields =
+  "id,name,price,new_price,image_url,image,images,category,series,collection,description,in_stock";
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function getAuthenticatedUser() {
+  const supabase = await createClient();
   try {
-    const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+    if (error) throw error;
+    return { supabase, user };
+  } catch (error) {
+    if (
+      error?.name === "AuthSessionMissingError" ||
+      error?.message?.includes("Auth session missing")
+    ) {
+      return { supabase, user: null };
+    }
+    throw error;
+  }
+}
 
-    if (!userId) {
-      return NextResponse.json({ error: "userId is required" }, { status: 400 });
+export async function GET() {
+  try {
+    const { supabase, user } = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
     }
 
-    await connectDB();
+    const readClient = createAdminClient();
+    const { data, error } = await readClient
+      .from("cart_items")
+      .select(`id,quantity,product:products(${productFields})`)
+      .eq("user_id", user.id);
+    if (error) throw error;
 
-    const cart = await Cart.findOne({ user: userId }).populate(
-      "items.product",
-      "name price imageUrl category series description inStock",
-    );
-
-    return NextResponse.json({ cart: cart || { user: userId, items: [] } });
+    return NextResponse.json({
+      cart: {
+        user: user.id,
+        items: (data || [])
+          .filter((item) => item.product)
+          .map(({ id, quantity, product }) => ({
+            ...product,
+            _id: product.id,
+            id: product.id,
+            newPrice: product.new_price,
+            imageUrl:
+              product.image_url || product.image || product.images?.[0] || "",
+            inStock: true,
+            isDemo: String(product.slug || "").startsWith("demo-"),
+            quantity,
+            cartItemId: id,
+          })),
+      },
+    });
   } catch (error) {
+    console.error("GET cart error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to fetch cart" },
+      { error: "Failed to fetch cart" },
       { status: 500 },
     );
   }
 }
 
-export async function POST(req) {
+export async function POST(request) {
   try {
-    const { userId, productId, quantity = 1 } = await req.json();
-
-    if (!userId || !productId) {
+    const { productId, quantity = 1 } = await request.json();
+    const normalizedQuantity = Number(quantity);
+    const demoProduct = demoProducts.find(
+      (product) => product.id === productId || product._id === productId,
+    );
+    const isDatabaseProduct = UUID_PATTERN.test(productId || "");
+    if (
+      (!isDatabaseProduct && !demoProduct) ||
+      !Number.isInteger(normalizedQuantity) ||
+      normalizedQuantity < 1
+    ) {
       return NextResponse.json(
-        { error: "userId and productId are required" },
+        { error: "A valid productId and quantity are required" },
         { status: 400 },
       );
     }
 
-    await connectDB();
-
-    const user = await User.findById(userId);
+    const { supabase, user } = await getAuthenticatedUser();
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
     }
 
-    let cart = await Cart.findOne({ user: user._id });
-    if (!cart) {
-      cart = await Cart.create({ user: user._id, items: [] });
+    let databaseProductId = productId;
+    if (!isDatabaseProduct) {
+      databaseProductId = await ensureDemoProductInDatabase(demoProduct);
     }
 
-    const normalizedQuantity = Number(quantity) || 1;
-    const existingItem = cart.items.find(
-      (item) => item.product?.toString() === productId.toString(),
-    );
+    const { data: existingItem, error: existingError } = await supabase
+      .from("cart_items")
+      .select("quantity")
+      .eq("user_id", user.id)
+      .eq("product_id", databaseProductId)
+      .maybeSingle();
+    if (existingError) throw existingError;
 
-    if (existingItem) {
-      existingItem.quantity += normalizedQuantity;
-    } else {
-      cart.items.push({ product: productId, quantity: normalizedQuantity });
-    }
+    const { error } = await supabase
+      .from("cart_items")
+      .upsert(
+        {
+          user_id: user.id,
+          product_id: databaseProductId,
+          quantity:
+            Number(existingItem?.quantity || 0) + normalizedQuantity,
+        },
+        { onConflict: "user_id,product_id" },
+      );
+    if (error) throw error;
 
-    await cart.save();
-
-    const populatedCart = await Cart.findById(cart._id).populate(
-      "items.product",
-      "name price imageUrl category series description inStock",
-    );
-
-    return NextResponse.json({
-      message: "Product added to cart",
-      cart: populatedCart,
-    });
+    return NextResponse.json({ message: "Product added to cart" });
   } catch (error) {
+    console.error("POST cart error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to update cart" },
+      { error: "Failed to update cart" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PUT(request) {
+  try {
+    const { productId, quantity } = await request.json();
+    const normalizedQuantity = Number(quantity);
+    const isDatabaseProduct = UUID_PATTERN.test(productId || "");
+    const demoProduct = demoProducts.find(
+      (product) => product.id === productId || product._id === productId,
+    );
+    if (
+      (!isDatabaseProduct && !demoProduct) ||
+      !Number.isInteger(normalizedQuantity) ||
+      normalizedQuantity < 1
+    ) {
+      return NextResponse.json(
+        { error: "A valid productId and quantity are required" },
+        { status: 400 },
+      );
+    }
+
+    const { supabase, user } = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    let databaseProductId = productId;
+    if (!isDatabaseProduct) {
+      databaseProductId = await ensureDemoProductInDatabase(demoProduct);
+    }
+
+    const { error } = await supabase
+      .from("cart_items")
+      .upsert(
+        {
+          user_id: user.id,
+          product_id: databaseProductId,
+          quantity: normalizedQuantity,
+        },
+        { onConflict: "user_id,product_id" },
+      );
+    if (error) throw error;
+
+    return NextResponse.json({ message: "Cart quantity updated" });
+  } catch (error) {
+    console.error("PUT cart error:", error);
+    return NextResponse.json(
+      { error: "Failed to update cart" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const productId = searchParams.get("productId");
+    const { supabase, user } = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    const adminClient = createAdminClient();
+    let query = adminClient
+      .from("cart_items")
+      .delete()
+      .eq("user_id", user.id);
+    if (productId) {
+      let databaseProductId = productId;
+      if (!UUID_PATTERN.test(productId)) {
+        const demoProduct = demoProducts.find(
+          (product) => product.id === productId || product._id === productId,
+        );
+        if (demoProduct) {
+          databaseProductId = await ensureDemoProductInDatabase(demoProduct);
+        }
+      }
+      query = query.eq("product_id", databaseProductId);
+    }
+    const { error } = await query;
+    if (error) throw error;
+
+    return NextResponse.json({ message: "Cart updated" });
+  } catch (error) {
+    console.error("DELETE cart error:", error);
+    return NextResponse.json(
+      { error: "Failed to update cart" },
       { status: 500 },
     );
   }

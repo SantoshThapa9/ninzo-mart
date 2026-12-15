@@ -36,7 +36,7 @@
     .stepNumber {
       border-color: var(--accent-color2);
       background: var(--accent-color2);
-      color: #fff;
+      color: var(--accent-contrast);
     }
     .stepLabel {
       color: var(--accent-color2);
@@ -45,9 +45,9 @@
   }
 
   &.completed .stepNumber {
-    border-color: #5d8065;
-    background: #5d8065;
-    color: #fff;
+    border-color: var(--success-color);
+    background: var(--success-color);
+    color: var(--accent-contrast);
   }
 }
 

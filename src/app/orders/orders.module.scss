@@ -7,7 +7,7 @@
   h2 {
     font-size: 2rem;
     margin-bottom: 1.5rem;
-    color: #333;
+    color: var(--text-color);
   }
 
   @at-root {
@@ -127,12 +127,12 @@
     font-size: 1.3rem;
     margin-top: 1.5rem;
     margin-bottom: 1rem;
-    color: #333;
+    color: var(--text-color);
   }
 
   p {
     margin: 0.5rem 0;
-    color: #666;
+    color: var(--text-color2);
   }
 }
 
@@ -143,25 +143,25 @@
   gap: 0.5rem;
   margin-bottom: 2rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--border-color);
   font-size: 0.95rem;
 
   a {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    color: #2165ca;
+    color: var(--accent-color2);
     text-decoration: none;
     transition: color 0.3s ease;
 
     &:hover {
-      color: #1a4fa0;
+      color: var(--accent-color);
       text-decoration: underline;
     }
   }
 
   span {
-    color: #999;
+    color: var(--text-color2);
 
     &:not(:last-child) {
       margin: 0 0.25rem;
@@ -178,12 +178,13 @@
   min-height: 60vh;
   text-align: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  background: var(--background-color2);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
 
   h2 {
     margin-bottom: 1rem;
-    color: #2c3e50;
+    color: var(--text-color);
     font-size: 2.5rem;
   }
 }
@@ -195,8 +196,8 @@
 .spinner {
   width: 60px;
   height: 60px;
-  border: 4px solid #e0e0e0;
-  border-top: 4px solid #2165ca;
+  border: 4px solid var(--border-color);
+  border-top: 4px solid var(--accent-color2);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 
@@ -212,28 +213,29 @@
 
 .processingText {
   font-size: 1.1rem;
-  color: #555;
+  color: var(--text-color2);
   margin-bottom: 2rem;
 }
 
 .cooldownDisplay {
   margin: 2rem 0;
   padding: 1.5rem;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--background-color2);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   min-width: 250px;
 
   .cooldownLabel {
     font-size: 1rem;
-    color: #666;
+    color: var(--text-color2);
     margin-bottom: 0.5rem;
   }
 
   .cooldownTimer {
     font-size: 3rem;
     font-weight: bold;
-    color: #2165ca;
+    color: var(--accent-color2);
     margin: 0;
     font-family: "Courier New", monospace;
   }
@@ -259,14 +261,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #fff;
+      background: var(--background-color2);
       border-radius: 50%;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     }
 
     p {
       font-weight: 600;
-      color: #333;
+      color: var(--text-color);
       margin: 0;
     }
   }
@@ -292,14 +294,14 @@
   width: 80px;
   height: 80px;
   margin: 0 auto 1.5rem;
-  background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+  background: var(--success-bg);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 3rem;
-  color: white;
-  box-shadow: 0 6px 12px rgba(76, 175, 80, 0.3);
+  color: var(--success-color);
+  box-shadow: var(--surface-shadow);
   animation: scaleIn 0.5s ease-out;
 
   @keyframes scaleIn {
@@ -314,14 +316,14 @@
 
 .successMessage {
   font-size: 1.1rem;
-  color: #555;
+  color: var(--text-color2);
   text-align: center;
   margin-bottom: 2rem;
 }
 
 .orderInfoCard {
-  background: #f9f9f9;
-  border: 1px solid #e0e0e0;
+  background: var(--background-color2);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1.5rem;
   margin-bottom: 2rem;
@@ -330,27 +332,27 @@
     display: flex;
     justify-content: space-between;
     padding: 0.8rem 0;
-    border-bottom: 1px solid #e8e8e8;
+    border-bottom: 1px solid var(--border-color);
 
     &:last-child {
       border-bottom: none;
     }
 
     strong {
-      color: #333;
+      color: var(--text-color);
       font-weight: 600;
     }
 
     span {
-      color: #666;
+      color: var(--text-color2);
     }
   }
 }
 
 .statusBadge {
   display: inline-block;
-  background: #fff3cd;
-  color: #856404;
+  background: var(--warning-bg);
+  color: var(--warning-color);
   padding: 0.25rem 0.75rem;
   border-radius: 20px;
   font-size: 0.9rem;
@@ -366,8 +368,8 @@
 }
 
 .cardCtn {
-  background: white;
-  border: 1px solid #e0e0e0;
+  background: var(--background-color2);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   overflow: hidden;
   transition: all 0.3s ease;
@@ -387,7 +389,7 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--text-bg);
 
   img {
     width: 100%;
@@ -411,40 +413,41 @@
   h3 {
     margin: 0 0 0.5rem;
     font-size: 1.1rem;
-    color: #333;
+    color: var(--text-color);
   }
 
   span {
     display: block;
     font-size: 0.9rem;
-    color: #888;
+    color: var(--text-color2);
     margin: 0.2rem 0;
   }
 
   em {
     display: block;
     font-size: 0.85rem;
-    color: #aaa;
+    color: var(--text-color2);
     margin: 0.2rem 0;
   }
 
   p {
     font-size: 0.9rem;
-    color: #666;
+    color: var(--text-color2);
     margin: 0.5rem 0 0;
   }
 }
 
 .price {
   font-weight: 600;
-  color: #2165ca;
+  color: var(--accent-color2);
   margin: 0.5rem 0 !important;
 }
 
 // Cart Summary
 .cartSummary {
-  background: linear-gradient(135deg, #2165ca 0%, #1a4fa0 100%);
-  color: white;
+  background: var(--background-color2);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
   padding: 2rem;
   border-radius: 8px;
   text-align: right;
@@ -453,14 +456,14 @@
   h2 {
     margin: 0;
     font-size: 1.8rem;
-    color: white;
+    color: var(--text-color);
   }
 }
 
 // Tracking Info
 .trackingInfo {
-  background: #f9f9f9;
-  border-left: 4px solid #2165ca;
+  background: var(--background-color2);
+  border-left: 4px solid var(--accent-color2);
   padding: 1.5rem;
   border-radius: 4px;
   margin-top: 2rem;
@@ -470,14 +473,14 @@
   }
 
   p {
-    color: #555;
+    color: var(--text-color2);
   }
 }
 
 .shippingAddress {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--border-color);
 
   strong {
     display: block;
@@ -486,7 +489,7 @@
 
   p {
     margin: 0.3rem 0;
-    color: #666;
+    color: var(--text-color2);
   }
 }
 
@@ -505,8 +508,8 @@
 
   .continueShopping {
     padding: 0.75rem 2rem;
-    background: #2165ca;
-    color: white;
+    background: var(--accent-color2);
+    color: var(--accent-contrast);
     border-radius: 4px;
     transition: all 0.3s ease;
     font-weight: 600;
@@ -515,16 +518,16 @@
     gap: 0.5rem;
 
     &:hover {
-      background: #1a4fa0;
+      background: var(--accent-color);
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(33, 101, 202, 0.3);
+      box-shadow: var(--surface-shadow);
     }
   }
 
   .viewProfile {
     padding: 0.75rem 2rem;
-    background: #f0f0f0;
-    color: #333;
+    background: var(--text-bg);
+    color: var(--text-color);
     border-radius: 4px;
     transition: all 0.3s ease;
     font-weight: 600;
@@ -533,7 +536,7 @@
     gap: 0.5rem;
 
     &:hover {
-      background: #e0e0e0;
+      background: var(--background-color);
       transform: translateY(-2px);
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
@@ -544,17 +547,17 @@
 .noOrderContainer {
   text-align: center;
   padding: 3rem 2rem;
-  background: #f9f9f9;
+  background: var(--background-color2);
   border-radius: 8px;
-  border: 1px dashed #e0e0e0;
+  border: 1px dashed var(--border-color);
 
   h2 {
-    color: #d32f2f;
+    color: var(--danger-color);
     margin-bottom: 1rem;
   }
 
   p {
-    color: #666;
+    color: var(--text-color2);
     margin-bottom: 2rem;
     font-size: 1.05rem;
   }

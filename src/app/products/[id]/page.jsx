@@ -3,11 +3,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import styles from "./product-detail.module.scss";
 import Loader from "../../components/loader/loader";
-import { useDispatch, useSelector } from "react-redux";
-import { addToCart, removeFromCart } from "../../../store/cartSlice";
+import ProductImage from "@/app/components/ProductImage";
+import { demoProducts } from "@/lib/demoProducts";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
+import { useShopping } from "@/lib/supabase/ShoppingProvider";
+import { rememberRecentlyViewedProduct } from "@/lib/recentlyViewed";
 import Button from "@/app/components/button/button";
 import pStyles from "@/app/components/productRow.module.scss";
 import Swal from "sweetalert2";
@@ -25,6 +27,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  Store,
 } from "lucide-react";
 
 export default function ProductDetailPage() {
@@ -33,35 +36,84 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const dispatch = useDispatch();
+  const { status } = useSupabaseAuth();
+  const { wishlistItems, addToCart, toggleWishlist } = useShopping();
   const [error, setError] = useState();
-  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
-  const user = useSelector((state) => state.auth?.user);
   const [quantity, setQuantity] = useState(1);
-  const [wishlist, setWishlist] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const fetchProduct = async () => {
-    try {
-      setLoading(true);
-      const specificProduct = await axios.get(`/api/products/${params.id}`);
-      const data = await specificProduct.data;
-      setProduct(data);
-      const relatedProducts = await axios.get(
-        `/api/products?category=${data.category}`,
-      );
-      const relatedProductsData = await relatedProducts.data;
-      setRelatedProducts(relatedProductsData.products);
-    } catch (e) {
-      setError(e?.response?.data?.error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const wishlist = Boolean(
+    product &&
+      wishlistItems.some(
+        (item) => item.id === String(product.id || product._id),
+      ),
+  );
 
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const loadProduct = async () => {
+      try {
+        setLoading(true);
+        setError(undefined);
+        const { data } = await axios.get(`/api/products/${params.id}`, {
+          signal: controller.signal,
+        });
+        if (!active) return;
+        setProduct(data);
+
+        if (data.isDemo) {
+          setRelatedProducts(
+            demoProducts
+              .filter(
+                (candidate) =>
+                  candidate.category === data.category &&
+                  candidate.id !== data.id,
+              )
+              .slice(0, 8),
+          );
+          return;
+        }
+
+        setLoading(false);
+        try {
+          const relatedResponse = await axios.get(
+            `/api/products?category=${encodeURIComponent(data.category)}&limit=9&sort=newest`,
+            { signal: controller.signal },
+          );
+          if (active) {
+            setRelatedProducts(relatedResponse.data.products || []);
+          }
+        } catch (relatedError) {
+          if (active && !axios.isCancel(relatedError)) {
+            console.error(
+              "Related products could not be loaded:",
+              relatedError,
+            );
+          }
+        }
+      } catch (loadError) {
+        if (active && !axios.isCancel(loadError)) {
+          setError(loadError?.response?.data?.error);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
     window.scrollTo(0, 0);
-    fetchProduct();
-  }, []);
+    setProduct(null);
+    setRelatedProducts([]);
+    setError(undefined);
+    loadProduct();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [params.id]);
+
+  useEffect(() => {
+    if (product) rememberRecentlyViewedProduct(product);
+  }, [product]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -82,13 +134,12 @@ export default function ProductDetailPage() {
       text: "You won't be able to undo this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#b95d2d",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
     }).then(async (result) => {
       if (result.isConfirmed) {
         await axios.delete(`/api/products/${params.id}`);
-        dispatch(removeFromCart(params.id));
         Swal.fire("Deleted!", "Your item has been removed.", "success");
         router.push("/products");
       }
@@ -96,11 +147,20 @@ export default function ProductDetailPage() {
   };
 
   const addToCartHandler = async (newItem, qty = 1) => {
-    const cartItem = { ...newItem, id: newItem._id };
-    // add multiple times to respect quantity in current reducer
-    for (let i = 0; i < qty; i += 1) {
-      dispatch(addToCart(cartItem));
+    if (status !== "authenticated") {
+      await Swal.fire({
+        icon: "info",
+        title: "Login required",
+        text: "Please login before adding products to your cart.",
+        confirmButtonText: "Login",
+      }).then((result) => {
+        if (result.isConfirmed) {
+          router.push(`/login?callbackUrl=/products/${params.id}`);
+        }
+      });
+      return false;
     }
+    await addToCart(newItem, qty);
     Swal.fire({
       icon: "success",
       title: "Added to cart",
@@ -108,25 +168,12 @@ export default function ProductDetailPage() {
       timer: 1400,
       showConfirmButton: false,
     });
-    if (user && user._id) {
-      try {
-        await axios.post("/api/cart", {
-          userId: user._id,
-          productId: newItem._id,
-          quantity: qty,
-        });
-      } catch (err) {
-        console.error(
-          "Error saving cart to DB:",
-          err?.response?.data || err?.message,
-        );
-      }
-    }
+    return true;
   };
 
   const handleBuyNow = async (item, qty = 1) => {
-    await addToCartHandler(item, qty);
-    router.push("/checkout");
+    const added = await addToCartHandler(item, qty);
+    if (added) router.push("/checkout");
   };
 
   const discountPercentage = useMemo(() => {
@@ -192,8 +239,8 @@ export default function ProductDetailPage() {
                 onClick={() => setActiveImageIndex(idx)}
                 aria-label={`View image ${idx + 1}`}
               >
-                <Image
-                  src={src || "/image/imageFail.jpg"}
+                <ProductImage
+                  src={src}
                   alt={`${product.name} thumbnail ${idx + 1}`}
                   width={72}
                   height={72}
@@ -213,8 +260,8 @@ export default function ProductDetailPage() {
             >
               <ChevronLeft size={18} />
             </button>
-            <Image
-              src={galleryImages[activeImageIndex] || "/image/imageFail.jpg"}
+            <ProductImage
+              src={galleryImages[activeImageIndex]}
               alt={product.name || "product image"}
               width={800}
               height={800}
@@ -237,6 +284,19 @@ export default function ProductDetailPage() {
         {/* Info / Purchase Panel */}
         <div className={styles.infoSection}>
           <h1 className={styles.header}>{product.name}</h1>
+
+          {product.seller && (
+            <p>
+              Sold by{" "}
+              {product.seller.id ? (
+                <Link href={`/stores/${product.seller.id}`}>
+                  {product.seller.store_name || product.seller.name}
+                </Link>
+              ) : (
+                product.seller.store_name || product.seller.name
+              )}
+            </p>
+          )}
 
           <div className={styles.metaRow}>
             <span className={styles.category}>{product.category}</span>
@@ -313,16 +373,12 @@ export default function ProductDetailPage() {
               <Button onClick={() => addToCartHandler(product, quantity)}>
                 <ShoppingCart size={16} /> Add to Cart
               </Button>
-              {product.inStock ? (
-                <Button
-                  onClick={() => handleBuyNow(product, quantity)}
-                  variant="outlined"
-                >
-                  Buy Now
-                </Button>
-              ) : (
-                <Button variant="outlined">Out of Stock</Button>
-              )}
+              <Button
+                onClick={() => handleBuyNow(product, quantity)}
+                variant="outlined"
+              >
+                Buy Now
+              </Button>
               <button className={styles.iconButton} onClick={shareProduct}>
                 <Share2 size={16} />
               </button>{" "}
@@ -330,7 +386,19 @@ export default function ProductDetailPage() {
                 className={`${styles.iconButton} ${
                   wishlist ? styles.wishActive : ""
                 }`}
-                onClick={() => setWishlist((w) => !w)}
+                onClick={() => {
+                  if (status !== "authenticated") {
+                    router.push(`/login?callbackUrl=/products/${params.id}`);
+                    return;
+                  }
+                  toggleWishlist(product).catch((error) =>
+                    Swal.fire({
+                      icon: "error",
+                      title: "Wishlist update failed",
+                      text: error.message,
+                    }),
+                  );
+                }}
                 aria-label="Toggle wishlist"
                 title="Add to wishlist"
               >
@@ -362,14 +430,16 @@ export default function ProductDetailPage() {
                 <li>
                   <strong>Product ID:</strong> {product._id}
                 </li>
-                <li>
-                  <strong>Launched:</strong>{" "}
-                  {new Date(product.createdAt).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </li>
+                {product.createdAt && (
+                  <li>
+                    <strong>Launched:</strong>{" "}
+                    {new Date(product.createdAt).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </li>
+                )}
                 <li>
                   <strong>Series:</strong> {product.series}
                 </li>
@@ -386,35 +456,85 @@ export default function ProductDetailPage() {
       </div>
 
       <div className={styles.moreSimiler}>
-        <h4 className={styles.heading}>You May Also Like</h4>
-        <section className={pStyles.productRow}>
+        <h2 className={styles.heading}>You May Also Like</h2>
+        <section
+          className={pStyles.productRow}
+          role="list"
+          aria-label="Related products"
+        >
           {relatedProducts
             .filter((p) => p._id !== product._id)
             .slice(0, 8)
-            .map((p) => (
-              <Link
-                href={`/products/${p._id || p.slug || encodeURIComponent(p.name)}`}
-                key={p._id || p.slug || p.name}
-                className={pStyles.productCard}
-              >
-                <div>
-                  <Image
-                    src={p.imageUrl || "/image/imageFail.jpg"}
-                    alt={p.name}
-                    width={400}
-                    height={400}
-                  />
-                </div>
-                <h4>{p.name}</h4>
-                <span className={pStyles.category}>{p.category}</span>
-                <p>
-                  MRP:{" "}
-                  {formatPrice(
-                    p.newPrice && p.newPrice < p.price ? p.newPrice : p.price,
-                  )}
-                </p>
-              </Link>
-            ))}
+            .map((p) => {
+              const mrp = Number(p.mrp ?? p.price ?? 0);
+              const listedPrice = Number(p.sellingPrice ?? p.newPrice ?? mrp);
+              const sellingPrice = listedPrice < mrp ? listedPrice : mrp;
+              const discountPercentage =
+                mrp > 0 && sellingPrice < mrp
+                  ? Math.round(((mrp - sellingPrice) / mrp) * 100)
+                  : 0;
+              const reviewCount = Number(p.reviewCount || 0);
+              const salesCount = Number(p.salesCount ?? p.boughtCount ?? 0);
+              const sellerName =
+                p.seller?.store_name ||
+                p.seller?.name ||
+                p.sellerName ||
+                "Independent seller";
+
+              return (
+                <Link
+                  href={`/products/${p.id || p._id || p.slug || encodeURIComponent(p.name)}`}
+                  key={p._id || p.id || p.slug || p.name}
+                  className={pStyles.productCard}
+                  role="listitem"
+                >
+                  <div className={pStyles.productMedia}>
+                    {discountPercentage > 0 && (
+                      <span className={pStyles.discountBadge}>
+                        {discountPercentage}% OFF
+                      </span>
+                    )}
+                    <ProductImage
+                      src={p.imageUrl}
+                      alt={p.name}
+                      width={400}
+                      height={400}
+                      className={pStyles.productImage}
+                    />
+                  </div>
+                  <div className={pStyles.productSummary}>
+                    <span className={pStyles.category}>{p.category}</span>
+                    <h3>{p.name}</h3>
+                    {reviewCount > 0 && (
+                      <span className={pStyles.productMeta}>
+                        <Star size={12} fill="currentColor" />
+                        {Number(p.rating || p.averageRating || 0).toFixed(1)}
+                        {" · "}
+                        {reviewCount.toLocaleString("en-IN")} reviews
+                      </span>
+                    )}
+                    <span className={pStyles.seller}>
+                      <Store size={13} /> {sellerName}
+                    </span>
+                    {salesCount > 0 && (
+                      <span className={pStyles.productMeta}>
+                        {salesCount.toLocaleString("en-IN")} bought
+                      </span>
+                    )}
+                    <div className={pStyles.priceLine}>
+                      <strong className={pStyles.price}>
+                        {formatPrice(sellingPrice)}
+                      </strong>
+                      {discountPercentage > 0 && (
+                        <del className={pStyles.originalPrice}>
+                          {formatPrice(mrp)}
+                        </del>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
         </section>
       </div>
     </div>

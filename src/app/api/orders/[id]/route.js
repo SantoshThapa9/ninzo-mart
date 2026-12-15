@@ -1,48 +1,77 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongoose";
-import Order from "@/models/Order";
-import mongoose from "mongoose";
+import { createClient } from "@/lib/supabase/server";
 
-const normalizeOrder = (order) => ({
-  id: order._id?.toString(),
-  status: order.status,
-  total: order.total,
-  currency: order.currency,
-  paymentId: order.paymentId,
-  paymentMethod: order.paymentMethod,
-  contactInfo: order.contactInfo,
-  tracking: order.tracking,
-  createdAt: order.createdAt,
-  items: (order.items || []).map((item) => ({
-    id: item.product?.toString?.() || item.product,
-    productId: item.product?.toString?.() || item.product,
-    name: item.name,
-    price: item.price,
-    quantity: item.quantity,
-    imageUrl: item.imageUrl || "",
-  })),
-});
+const isUuid = (value) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
 
-export async function GET(_req, { params }) {
+export async function GET(_request, { params }) {
   try {
     const { id } = await params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!isUuid(id)) {
       return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
     }
 
-    await connectDB();
-
-    const order = await Order.findById(id).lean();
-
-    if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    return NextResponse.json({ order: normalizeOrder(order) });
+    const { data: order, error } = await supabase
+      .from("orders")
+      .select(
+        "id,status,total,currency,payment_id,payment_method,contact_info,tracking,created_at,items:order_items(id,product_id,name,price,quantity,image_url)",
+      )
+      .eq("id", id)
+      .single();
+    if (error) {
+      if (error.code === "PGRST116") {
+        return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      }
+      throw error;
+    }
+
+    return NextResponse.json({
+      order: {
+        id: order.id,
+        status: order.status,
+        total: Number(order.total),
+        currency: order.currency,
+        paymentId: order.payment_id,
+        paymentMethod: order.payment_method,
+        contactInfo: order.contact_info,
+        tracking: order.tracking,
+        createdAt: order.created_at,
+        items:
+          (order.items || []).length > 0
+            ? order.items.map((item) => ({
+                id: item.product_id || item.id,
+                productId: item.product_id,
+                name: item.name,
+                price: Number(item.price),
+                quantity: item.quantity,
+                imageUrl: item.image_url || "",
+              }))
+            : (order.contact_info?.testingItems || []).map((item, index) => ({
+                id: item.productId || `testing-item-${index}`,
+                productId: item.productId,
+                name: item.name,
+                price: Number(item.price),
+                quantity: item.quantity,
+                imageUrl: item.imageUrl || "",
+              })),
+      },
+    });
   } catch (error) {
+    console.error("GET order error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to fetch order" },
+      { error: "Failed to fetch order" },
       { status: 500 },
     );
   }

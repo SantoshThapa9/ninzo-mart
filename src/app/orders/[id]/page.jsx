@@ -2,21 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
-import { useSession } from "next-auth/react";
 import { decrementCooldown } from "@/store/orderSlice";
 import styles from "../orders.module.scss";
 import { ArrowLeft, Home, ShoppingBag } from "lucide-react";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
+import ProductImage from "@/app/components/ProductImage";
 
 export default function OrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = params?.id;
   const dispatch = useDispatch();
-  const { status } = useSession();
+  const { status } = useSupabaseAuth();
   const reduxOrder = useSelector((state) => state.order.currentOrder);
   const loading = useSelector((state) => state.order.loading);
   const cooldownTime = useSelector((state) => state.order.cooldownTime);
@@ -132,7 +132,8 @@ export default function OrderDetailPage() {
           </div>
           <h2>Processing Your Order</h2>
           <p className={styles.processingText}>
-            We&apos;re confirming your payment and preparing your order...
+            This is a project test order. We&apos;re showing fake processing;
+            your demo order is expected to deliver in 3 days.
           </p>
           <div className={styles.cooldownDisplay}>
             <p className={styles.cooldownLabel}>Please wait</p>
@@ -217,8 +218,8 @@ export default function OrderDetailPage() {
                 className={styles.detailCtn}
               >
                 <div className={styles.imageCtn}>
-                  <Image
-                    src={item.imageUrl || "/image/imageFail.jpg"}
+                  <ProductImage
+                    src={item.imageUrl}
                     alt={item.name}
                     width={400}
                     height={400}

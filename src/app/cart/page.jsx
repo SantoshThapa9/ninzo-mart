@@ -1,55 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import styles from "./cart.module.scss";
-import { updateQuantity, removeFromCart } from "../../store/cartSlice";
-import { useDispatch, useSelector } from "react-redux";
 import Button from "@/app/components/button/button";
 import { IoMdHeartEmpty, IoIosArchive } from "react-icons/io";
 import Swal from "sweetalert2";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
+import { useShopping } from "@/lib/supabase/ShoppingProvider";
 
 const CartPage = () => {
-  const { data: session, status } = useSession();
   const router = useRouter();
-  const dispatch = useDispatch();
-  const cartItems = useSelector((state) => state.cart.items || []);
-  const total = useSelector((state) => state.cart.total || 0);
+  const { status } = useSupabaseAuth();
+  const {
+    cartItems,
+    wishlistItems,
+    loading,
+    setCartQuantity,
+    removeCartItem,
+    toggleWishlist,
+  } = useShopping();
+  const [error, setError] = useState("");
 
-  // Redirect to login if not authenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login?callbackUrl=/cart");
+      router.replace("/login?callbackUrl=/cart");
     }
-  }, [status, router]);
+  }, [router, status]);
 
-  if (status === "loading") {
+  const removeItems = async (productId, name) => {
+    try {
+      await removeCartItem(productId);
+      setError("");
+      Swal.fire({
+        icon: "success",
+        title: "success",
+        text: `${name} Removed Successfully`,
+      });
+    } catch (removeError) {
+      setError(removeError.message || "Failed to remove cart item");
+    }
+  };
+
+  const updateQty = async (productId, qty) => {
+    try {
+      await setCartQuantity(productId, qty);
+      setError("");
+    } catch (updateError) {
+      setError(updateError.message);
+    }
+  };
+
+  if (status === "loading" || loading) {
     return (
       <div className={styles.empty}>
-        <h2>Loading...</h2>
+        <h2>Loading your cart...</h2>
       </div>
     );
   }
-
-  if (status === "unauthenticated") {
-    return null;
-  }
-
-  const removeItems = (mongoId, name) => {
-    dispatch(removeFromCart(mongoId));
-    Swal.fire({
-      icon: "success",
-      title: "success",
-      text: `${name} Removed Successfully`,
-    });
-  };
-
-  const updateQty = (mongoId, qty) => {
-    dispatch(updateQuantity({ id: mongoId, quantity: qty }));
-  };
 
   if (cartItems.length === 0) {
     return (
@@ -61,10 +71,18 @@ const CartPage = () => {
       </div>
     );
   }
+  const total = cartItems.reduce(
+    (sum, item) =>
+      sum +
+      Number(item.price || item.newPrice || 0) *
+        Number(item.quantity || 1),
+    0,
+  );
 
   return (
     <div className={styles.cartPage}>
       <h1>Your Cart</h1>
+      {error && <p style={{ color: "red" }}>{error}</p>}
       <div className={styles.cartGrid}>
         {cartItems.map((item, idx) => (
           <div key={item.id || item._id || idx} className={styles.cardCtn}>
@@ -106,7 +124,20 @@ const CartPage = () => {
                   +
                 </button>
               </div>
-              <button className={styles.favBtn}>
+              <button
+                className={styles.favBtn}
+                aria-label={
+                  wishlistItems.some((wishItem) => wishItem.id === item.id)
+                    ? `Remove ${item.name} from wishlist`
+                    : `Add ${item.name} to wishlist`
+                }
+                aria-pressed={wishlistItems.some(
+                  (wishItem) => wishItem.id === item.id,
+                )}
+                onClick={() => toggleWishlist(item).catch((toggleError) =>
+                  setError(toggleError.message),
+                )}
+              >
                 <IoMdHeartEmpty />
               </button>
             </div>
@@ -119,7 +150,7 @@ const CartPage = () => {
           <span
             style={{
               textDecoration: "line-through",
-              color: "#888",
+              color: "var(--text-color2)",
               marginRight: "10px",
             }}
           >
@@ -131,7 +162,7 @@ const CartPage = () => {
 
         <p
           style={{
-            color: "#d32f2f",
+            color: "var(--danger-color)",
             fontWeight: 600,
             margin: "10px",
           }}

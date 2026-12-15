@@ -1,0 +1,166 @@
+.page {
+  display: grid;
+  min-height: 65vh;
+  place-items: center;
+  padding: 3rem 1rem;
+}
+
+.card {
+  width: min(100%, 620px);
+  padding: clamp(1.4rem, 5vw, 2.8rem);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--background-color2);
+  box-shadow: var(--surface-shadow);
+}
+
+.icon,
+.statusIcon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-color) 12%, var(--background-color2));
+  color: var(--accent-color2);
+}
+
+.eyebrow {
+  margin: 1.4rem 0 0.4rem;
+  color: var(--accent-color2);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 5vw, 2.35rem);
+  letter-spacing: -0.05em;
+}
+
+.intro {
+  margin: 0.65rem 0 1.6rem;
+  color: var(--text-color2);
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+
+  label {
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    outline: none;
+    background: var(--background-color);
+    color: var(--text-color);
+    font: inherit;
+
+    &:focus {
+      border-color: var(--accent-color2);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  button {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent-color2);
+    color: var(--accent-contrast);
+    font-weight: 750;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+  }
+}
+
+.checkButton {
+  min-height: 42px;
+  margin-top: 0.9rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-weight: 650;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+}
+
+.statusCard {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--success-color) 25%, var(--border-color));
+  border-radius: 12px;
+  background: var(--success-bg);
+
+  .statusIcon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    background: var(--background-color2);
+    color: var(--success-color);
+  }
+
+  strong {
+    display: block;
+    margin: 0.2rem 0 0.3rem;
+  }
+
+  p {
+    color: var(--text-color2);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+}
+
+.notice,
+.error,
+.loading {
+  padding: 0.8rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.notice {
+  background: var(--text-bg);
+  color: var(--text-color2);
+}
+
+.error {
+  margin-bottom: 1rem;
+  background: var(--danger-bg);
+  color: var(--danger-color);
+}
+
+.loading {
+  color: var(--text-color2);
+}

@@ -11,12 +11,12 @@ export default function TheButton({
       sx={{
         color:
           variant === "contained"
-            ? "var(--background-color)"
+            ? "var(--accent-contrast)"
             : "var(--text-color)",
 
         background:
           variant === "contained"
-            ? "linear-gradient(-40deg, var(--accent-color) 0%, var(--accent-color2) 100%)"
+            ? "var(--accent-color2)"
             : "transparent",
 
         border:
@@ -29,7 +29,7 @@ export default function TheButton({
         textTransform: "none",
 
         ":hover": {
-          opacity: 0.8,
+          filter: "brightness(0.94)",
         },
       }}
       {...props}

@@ -1,45 +1,50 @@
-import connectDB from "@/lib/mongoose";
-import Product from "@/models/Product";
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
+import { createClient } from "@/lib/supabase/server";
+import { normalizeProduct, productColumns } from "@/lib/products";
+import { demoProducts } from "@/lib/demoProducts";
+
+const isUuid = (value) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
 
 export async function GET(req, { params }) {
   try {
     const { id } = await params;
+    const catalogProduct = demoProducts.find(
+      (product) => product.id === id || product._id === id || product.slug === id,
+    );
+    if (catalogProduct) return NextResponse.json(catalogProduct);
 
-    await connectDB();
-
-    let product = null;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      product = await Product.findById(id).lean();
+    const supabase = await createClient();
+    let result = isUuid(id)
+      ? await supabase
+          .from("products")
+          .select(productColumns)
+          .eq("id", id)
+          .maybeSingle()
+      : await supabase
+          .from("products")
+          .select(productColumns)
+          .eq("slug", id)
+          .maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data && !isUuid(id)) {
+      result = await supabase
+        .from("products")
+        .select(productColumns)
+        .eq("name", id)
+        .limit(1)
+        .maybeSingle();
+      if (result.error) throw result.error;
     }
-
-    if (!product) {
-      product = await Product.findOne({
-        $or: [{ slug: id }, { name: id }],
-      }).lean();
-    }
+    const product = result.data;
 
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    const imageCandidates = [product.imageUrl, product.image]
-      .concat(Array.isArray(product.images) ? product.images : [])
-      .filter(Boolean);
-
-    return NextResponse.json({
-      ...product,
-      price: Number(product.price ?? 0),
-      newPrice: product.newPrice == null ? undefined : Number(product.newPrice),
-      rating: Number(product.rating ?? 4.5),
-      reviewCount: Number(product.reviewCount ?? 0),
-      imageUrl: imageCandidates[0] || "",
-      images: imageCandidates,
-      category: product.category || "All",
-      series: product.series || product.collection || "Classic",
-      inStock: product.inStock ?? true,
-    });
+    return NextResponse.json(normalizeProduct(product));
   } catch (error) {
     console.error("GET product error:", error);
     return NextResponse.json(
@@ -53,16 +58,47 @@ export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!isUuid(id)) {
       return NextResponse.json(
         { error: "Invalid product ID format" },
         { status: 400 },
       );
     }
 
-    await connectDB();
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
 
-    const deletedProduct = await Product.findByIdAndDelete(id);
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("account_type")
+      .eq("id", user.id)
+      .single();
+    if (profileError) throw profileError;
+    if (profile.account_type === "admin") {
+      // Admin access is authorized by account_type.
+    } else if (profile.account_type !== "seller") {
+      return NextResponse.json({ error: "Seller account required" }, { status: 403 });
+    }
+
+    let deleteQuery = supabase
+      .from("products")
+      .delete()
+      .eq("id", id);
+    if (profile.account_type === "seller") {
+      deleteQuery = deleteQuery.eq("seller_id", user.id);
+    }
+
+    const { data: deletedProduct, error } = await deleteQuery
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
     if (!deletedProduct) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }

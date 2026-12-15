@@ -1,0 +1,96 @@
+.container {
+  width: min(100% - 2rem, 1100px);
+  margin: 0 auto;
+  padding: 2.5rem 0 5rem;
+}
+
+.header {
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--background-color2);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--accent-color2);
+    font-weight: 700;
+  }
+
+  h1 {
+    margin: 0.45rem 0;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+  }
+
+  p {
+    color: var(--text-color2);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.formPanel,
+.savedPanel {
+  padding: 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--background-color);
+
+  h2 {
+    margin-top: 0;
+  }
+}
+
+.addressCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+
+  strong {
+    color: var(--accent-color2);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  h3 {
+    margin: 0.35rem 0;
+  }
+
+  p {
+    margin: 0.25rem 0;
+    color: var(--text-color2);
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-color2);
+    cursor: pointer;
+  }
+}
+
+.empty {
+  color: var(--text-color2);
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

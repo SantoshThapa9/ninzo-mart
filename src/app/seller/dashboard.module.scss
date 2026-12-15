@@ -1,0 +1,423 @@
+.dashboard {
+  width: min(100% - 2rem, 1280px);
+  margin: 2.5rem auto 4rem;
+  color: var(--text-color);
+}
+
+.header,
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header {
+  margin-bottom: 1.75rem;
+
+  h1 {
+    margin: 0.3rem 0 0.35rem;
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    letter-spacing: -0.045em;
+  }
+
+  p {
+    color: var(--text-color2);
+  }
+}
+
+.eyebrow {
+  color: var(--accent-color2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.primaryButton,
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: transform 160ms ease, background-color 160ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.primaryButton {
+  min-height: 46px;
+  padding: 0.7rem 1.2rem;
+  background: var(--accent-color2);
+  color: var(--accent-contrast);
+
+  &:hover {
+    background: var(--accent-color);
+  }
+}
+
+.textLink {
+  color: var(--accent-color2);
+  font-size: 0.88rem;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.metricCard,
+.panel {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--background-color2);
+  box-shadow: var(--surface-shadow);
+}
+
+.metricCard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  padding: 1.15rem;
+
+  > strong {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+    letter-spacing: -0.04em;
+  }
+}
+
+.metricIcon,
+.actionIcon,
+.orderIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #b95d2d;
+  background: #fff0e8;
+}
+
+.metricIcon {
+  grid-row: span 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+
+.green {
+  color: #27835f;
+  background: #e7f6ee;
+}
+
+.blue {
+  color: #3574b4;
+  background: #e9f2fc;
+}
+
+.purple {
+  color: #7650a5;
+  background: #f2ebfb;
+}
+
+.metricLabel {
+  color: var(--text-color2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.metricFoot {
+  grid-column: 1 / -1;
+  margin-top: 0.4rem;
+  color: var(--text-color2);
+  font-size: 0.74rem;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.9fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.panel {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.panelHeader {
+  margin-bottom: 1rem;
+
+  h2 {
+    margin-bottom: 0.25rem;
+    font-size: 1.08rem;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    color: var(--text-color2);
+    font-size: 0.82rem;
+  }
+}
+
+.periodLabel {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-color2);
+  font-size: 0.74rem;
+}
+
+.chartWrap {
+  position: relative;
+  min-height: 210px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--border-color);
+  stroke-dasharray: 4 5;
+  stroke-width: 1;
+}
+
+.chartLine {
+  fill: none;
+  stroke: var(--accent-color2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.chartPoint {
+  fill: var(--background-color2);
+  stroke: var(--accent-color2);
+  stroke-width: 3;
+}
+
+.chartLabel {
+  fill: var(--text-color2);
+  font-size: 12px;
+}
+
+.chartEmpty {
+  position: absolute;
+  inset: 44% 0 auto;
+  color: var(--text-color2);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.quickPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.actionLink {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-color2);
+
+  > svg {
+    color: var(--text-color2);
+  }
+
+  &:hover strong {
+    color: var(--accent-color2);
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    color: var(--text-color);
+    font-size: 0.88rem;
+  }
+
+  small {
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+  }
+}
+
+.actionIcon,
+.orderIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.orderList,
+.productList {
+  display: grid;
+}
+
+.orderRow,
+.productRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.orderInfo,
+.productInfo {
+  flex: 1;
+  min-width: 0;
+
+  strong,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 0.84rem;
+  }
+
+  small {
+    margin-top: 0.15rem;
+    color: var(--text-color2);
+    font-size: 0.74rem;
+  }
+}
+
+.orderAmount,
+.productPrice {
+  flex: 0 0 auto;
+  font-size: 0.84rem;
+}
+
+.removeButton {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--danger-color) 28%, var(--border-color));
+  border-radius: 50%;
+  background: var(--background-color2);
+  color: var(--danger-color);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--danger-bg);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+}
+
+.status {
+  max-width: 100px;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success-color);
+  font-size: 0.68rem;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.productImage {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--text-bg);
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 2rem 1rem;
+  color: var(--text-color2);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.loading {
+  padding: 1rem 0;
+  color: var(--text-color2);
+  font-size: 0.85rem;
+}
+
+.error {
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger-color);
+}
+
+@media (max-width: 900px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contentGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard {
+    width: min(100% - 1.25rem, 1280px);
+    margin-top: 1.5rem;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .primaryButton {
+    width: 100%;
+  }
+
+  .metrics {
+    gap: 0.65rem;
+  }
+
+  .metricCard {
+    padding: 0.85rem;
+  }
+
+  .metricIcon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .orderRow {
+    gap: 0.5rem;
+  }
+
+  .status {
+    display: none;
+  }
+}

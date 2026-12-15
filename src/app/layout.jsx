@@ -6,26 +6,28 @@ const Chatbot = dynamic(() => import("./components/Chatbot"));
 const Footer = dynamic(() => import("./components/Footer"));
 
 export const metadata = {
-  metadataBase: new URL("https://geer.vercel.app"),
+  metadataBase: new URL("https://ninzomart.vercel.app"),
   title: {
-    default: "Geer | Santosh's E-commerce Store in India",
-    template: "%s | Geer",
+    default: "Ninzo Mart | Multi-Vendor Online Marketplace",
+    template: "%s | Ninzo Mart",
   },
   description:
-    "Shop jewellery online at Geer, Santosh Thapa's e-commerce store in India. Explore rings, earrings, necklaces, and more from the Geer project.",
+    "Shop online at Ninzo Mart, a multi-vendor marketplace connecting you with independent sellers and products across categories.",
   keywords: [
-    "Santosh e-commerce",
-    "Santosh shop",
-    "Santosh store",
-    "India best e-commerce site",
-    "Santosh Geer",
-    "Geer project",
-    "online jewellery shopping India",
-    "buy jewellery online India",
-    "rings earrings necklaces",
+    "Ninzo Mart",
+    "Ninzo Mart online shopping",
+    "multi-vendor marketplace India",
+    "online marketplace India",
+    "shop from independent sellers",
+    "buy products online India",
+    "online shopping",
   ],
   author: "Santosh Thapa",
   creator: "Santosh Thapa",
+  icons: {
+    icon: "/ninzomart.png",
+    apple: "/ninzomart.png",
+  },
   alternates: {
     canonical: "/",
   },
@@ -44,23 +46,23 @@ export const metadata = {
     type: "website",
     locale: "en_IN",
     url: "/",
-    siteName: "Geer",
-    title: "Geer | Santosh's E-commerce Store in India",
+    siteName: "Ninzo Mart",
+    title: "Ninzo Mart | Multi-Vendor Online Marketplace",
     description:
-      "Shop jewellery online at Geer, Santosh Thapa's e-commerce store in India.",
+      "Discover products across categories from independent sellers on Ninzo Mart's online marketplace.",
     images: [
       {
-        url: "/hero/1.webp",
-        alt: "Jewellery collection at Geer",
+        url: "/ninzomart.png",
+        alt: "Products available from sellers on Ninzo Mart",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Geer | Santosh's E-commerce Store in India",
+    title: "Ninzo Mart | Multi-Vendor Online Marketplace",
     description:
-      "Shop jewellery online at Geer, Santosh Thapa's e-commerce store in India.",
-    images: ["/hero/1.webp"],
+      "Discover products across categories from independent sellers on Ninzo Mart's online marketplace.",
+    images: ["/ninzomart.png"],
   },
 };
 

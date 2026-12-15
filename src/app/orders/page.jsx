@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { useSession } from "next-auth/react";
 import styles from "./orders.module.scss";
 import Button from "@/app/components/button/button";
 import { Home, Package } from "lucide-react";
+import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
 
 export default function OrdersPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { user, status } = useSupabaseAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export default function OrdersPage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (status !== "authenticated" || !session?.user?.id) {
+    if (status !== "authenticated" || !user?.id) {
       return;
     }
 
@@ -31,9 +31,7 @@ export default function OrdersPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await axios.get(
-          `/api/orders?userId=${session.user.id}`,
-        );
+        const res = await axios.get("/api/orders");
         setOrders(Array.isArray(res.data.orders) ? res.data.orders : []);
       } catch (err) {
         setError(err?.response?.data?.error || "Failed to load orders.");
@@ -43,7 +41,7 @@ export default function OrdersPage() {
     };
 
     fetchOrders();
-  }, [status, session?.user?.id]);
+  }, [status, user?.id]);
 
   if (status === "loading" || loading) {
     return (

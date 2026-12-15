@@ -3,6 +3,7 @@ import React from "react";
 import { FaFacebookF, FaInstagram, FaEnvelope } from "react-icons/fa";
 import styles from "./footer.module.scss";
 import Button from "@/app/components/button/button";
+import Image from "next/image";
 
 const Footer = () => (
   <footer className={styles.footer}>
@@ -26,7 +27,14 @@ const Footer = () => (
 
     <section className={styles.companyInfo}>
       <div className={styles.logo}>
-        <p className={styles.gradientText}>Geer</p>
+        <Image
+          src="/ninzomart.png"
+          width={40}
+          height={40}
+          alt=""
+          className={styles.brandLogo}
+        />
+        <p className={styles.gradientText}>Ninzo Mart</p>
       </div>
       <address>
         3rd Floor, Maple Plaza, opposite Zenith Mall, Downtown Street, Mumbai{" "}
@@ -55,7 +63,7 @@ const Footer = () => (
       {[
         {
           title: "ABOUT",
-          items: ["OUR STORY", "BEYOND CONFLICT", "FREE", "CUSTOMER REVIEW"],
+          items: ["OUR STORY", "SELL WITH US", "MARKETPLACE", "CUSTOMER REVIEWS"],
         },
         {
           title: "POLICIES",
@@ -65,16 +73,6 @@ const Footer = () => (
             "FAQ",
             "RETURN & REFUND",
             "SHIPPING POLICY",
-          ],
-        },
-        {
-          title: "EDUCATION",
-          items: [
-            "DIAMOND BUYING GUIDE",
-            "LAB GROWN DIAMONDS",
-            "RING SIZE CHART",
-            "JEWELLERY CARE",
-            "BLOG",
           ],
         },
       ].map(({ title, items }) => (
@@ -104,7 +102,7 @@ const Footer = () => (
 
     <div className={styles.copyright}>
       <span>{new Date().getFullYear()}</span>
-      <strong> Geer</strong>
+      <strong> Ninzo Mart</strong>
     </div>
   </footer>
 );

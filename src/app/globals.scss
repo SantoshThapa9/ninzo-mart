@@ -1,31 +1,47 @@
 :root {
   color-scheme: light;
-  --text-color: #28251f;
-  --text-color2: #716b61;
-  --background-color: #fffefa;
-  --background-color2: #f7f4ed;
-  --text-bg: #f3eee3;
-  --border-color: #e8e1d4;
-  --accent-color: #a47a36;
-  --accent-color2: #79591f;
-  --font-roboto: "Segoe UI", Arial, sans-serif;
-  --font-dancing: Georgia, "Times New Roman", serif;
-  --surface-shadow: 0 12px 36px rgba(47, 39, 24, 0.08);
+  --text-color: #182230;
+  --text-color2: #667487;
+  --background-color: #f5f7fa;
+  --background-color2: #ffffff;
+  --text-bg: #edf1f5;
+  --border-color: #dfe5ec;
+  --accent-color: #d9804b;
+  --accent-color2: #b95d2d;
+  --accent-contrast: #ffffff;
+  --success-color: #18794e;
+  --success-bg: #e8f5ed;
+  --warning-color: #8a5a16;
+  --warning-bg: #fff4dc;
+  --danger-color: #b42318;
+  --danger-bg: #fef0ef;
+  --rating-color: #b7791f;
+  --font-roboto: Inter, "Segoe UI", Arial, sans-serif;
+  --font-dancing: var(--font-roboto);
+  --surface-shadow: 0 8px 24px rgba(24, 34, 48, 0.06);
+  --scrollbar-color: #c4ced9;
 }
 
 .dark {
   color-scheme: dark;
-  --text-color: #f4f0e8;
-  --text-color2: #bbb3a5;
-  --background-color: #191815;
-  --background-color2: #24221d;
-  --text-bg: #302c24;
-  --border-color: #403b31;
-  --accent-color: #d1ad68;
-  --accent-color2: #edcf91;
-  --font-roboto: "Segoe UI", Arial, sans-serif;
-  --font-dancing: Georgia, "Times New Roman", serif;
-  --surface-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  --text-color: #edf1f7;
+  --text-color2: #aab5c2;
+  --background-color: #111820;
+  --background-color2: #19232d;
+  --text-bg: #222e39;
+  --border-color: #30404e;
+  --accent-color: #f09a6b;
+  --accent-color2: #e18755;
+  --accent-contrast: #17212b;
+  --success-color: #7ddf9b;
+  --success-bg: #183728;
+  --warning-color: #f3cc79;
+  --warning-bg: #3a2f1e;
+  --danger-color: #ff9a9a;
+  --danger-bg: #3d2428;
+  --rating-color: #f1bd61;
+  --surface-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  --scrollbar-color: #475666;
 }
 
 * {
@@ -53,7 +69,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-dancing);
+  font-family: var(--font-roboto);
   line-height: 1.2;
 }
 
@@ -83,7 +99,7 @@ img {
 }
 
 ::selection {
-  color: #fff;
+  color: var(--accent-contrast);
   background: var(--accent-color2);
 }
 
@@ -100,11 +116,11 @@ img {
   }
 }
 ::-webkit-scrollbar-thumb {
-  background: #b8ad98;
+  background: var(--scrollbar-color);
   border-radius: 10px;
   border: 3px solid var(--background-color2);
   &:hover {
-    background: rgb(165, 165, 165);
+    background: var(--text-color2);
   }
 }
 
