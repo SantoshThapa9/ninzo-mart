@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
 import styles from "@/app/components/styles/Form.module.scss";
 import clsx from "clsx";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSupabaseAuth } from "@/lib/supabase/AuthProvider";
 
@@ -339,7 +339,6 @@ export default function LoginPage() {
               <label htmlFor="password" className={styles.label}>
                 Password
               </label>
-              <Lock className={styles.icon} size={16} />
               <input
                 type={showPassword ? "text" : "password"}
                 id="password"
