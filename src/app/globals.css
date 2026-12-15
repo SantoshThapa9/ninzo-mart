@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   color-scheme: light;
   --text-color: #182230;
@@ -46,8 +48,6 @@
 
 * {
   box-sizing: border-box;
-  padding: 0;
-  margin: 0;
 }
 
 html,
@@ -90,10 +90,6 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-button {
-  color: inherit;
-}
-
 img {
   max-width: 100%;
 }
@@ -110,22 +106,26 @@ img {
 
 ::-webkit-scrollbar {
   width: 10px;
-
-  @media (max-width: 480px) {
-    display: none;
-  }
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-color);
-  border-radius: 10px;
   border: 3px solid var(--background-color2);
-  &:hover {
-    background: var(--text-color2);
-  }
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-color2);
 }
 
 ::-webkit-scrollbar-track {
   background-color: var(--background-color2);
+}
+
+@media (max-width: 480px) {
+  ::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -134,7 +134,7 @@ img {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation-iteration-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

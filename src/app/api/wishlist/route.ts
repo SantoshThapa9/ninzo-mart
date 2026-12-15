@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { demoProducts } from "@/lib/demoProducts";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,10 +16,11 @@ async function getAuthenticatedUser() {
     } = await supabase.auth.getUser();
     if (error) throw error;
     return { supabase, user };
-  } catch (error) {
+  } catch (error: unknown) {
+    const authError = error as { name?: string; message?: string };
     if (
-      error?.name === "AuthSessionMissingError" ||
-      error?.message?.includes("Auth session missing")
+      authError.name === "AuthSessionMissingError" ||
+      authError.message?.includes("Auth session missing")
     ) {
       return { supabase, user: null };
     }
@@ -29,7 +30,7 @@ async function getAuthenticatedUser() {
 
 export async function GET() {
   try {
-    const { supabase, user } = await getAuthenticatedUser();
+    const { user } = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "Authentication required" },
@@ -47,19 +48,25 @@ export async function GET() {
     return NextResponse.json({
       wishlist: {
         items: (data || [])
-            .filter((item) => item.product)
-            .map(({ product }) => ({
+          .filter((item: { product?: unknown }) => item.product)
+          .map((item: { product: Record<string, any> }) => {
+            const product = item.product;
+            return {
               ...product,
               _id: product.id,
               id: product.id,
               newPrice: product.new_price,
               imageUrl:
-                product.image_url || product.image || product.images?.[0] || "",
+                product.image_url ||
+                product.image ||
+                product.images?.[0] ||
+                "",
               inStock: true,
               isDemo: String(product.slug || "").startsWith("demo-"),
               rating: Number(product.rating || 0),
               reviewCount: Number(product.review_count || 0),
-            })),
+            };
+          }),
       },
     });
   } catch (error) {
@@ -71,11 +78,12 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
+export async function POST(request: NextRequest) {
   try {
-    const { productId } = await request.json();
+    const { productId } = (await request.json()) as { productId?: string };
     const demoProduct = demoProducts.find(
-      (product) => product.id === productId || product._id === productId,
+      (product: { id?: string; _id?: string }) =>
+        product.id === productId || product._id === productId,
     );
     const isDatabaseProduct =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -119,7 +127,7 @@ export async function POST(request) {
   }
 }
 
-export async function DELETE(request) {
+export async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const productId = searchParams.get("productId");
@@ -137,12 +145,18 @@ export async function DELETE(request) {
       .eq("user_id", user.id);
     if (productId) {
       let databaseProductId = productId;
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
+      if (
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          productId,
+        )
+      ) {
         const demoProduct = demoProducts.find(
-          (product) => product.id === productId || product._id === productId,
+          (product: { id?: string; _id?: string }) =>
+            product.id === productId || product._id === productId,
         );
         if (demoProduct) {
-          databaseProductId = await ensureDemoProductInDatabase(demoProduct);
+          databaseProductId =
+            await ensureDemoProductInDatabase(demoProduct);
         }
       }
       query = query.eq("product_id", databaseProductId);

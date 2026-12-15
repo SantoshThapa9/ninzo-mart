@@ -3,6 +3,16 @@ create extension if not exists pgcrypto with schema extensions;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
+drop function if exists public.check_role_access_code(text, text);
+drop function if exists public.activate_account_role(text, text, text, text);
+drop function if exists public.verify_admin_access(text);
+drop function if exists public.register_admin_access(uuid, text);
+drop function if exists public.current_admin_verified();
+drop function if exists private.verify_role_password(uuid, text, text);
+drop table if exists private.admin_sessions;
+drop table if exists private.role_access_attempts;
+drop table if exists private.role_access_codes;
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   name text not null,
@@ -31,32 +41,6 @@ create table if not exists public.seller_applications (
 create index if not exists seller_applications_pending_created_at_idx
   on public.seller_applications (created_at desc)
   where status = 'pending';
-
-create table if not exists private.role_access_codes (
-  account_type text primary key check (account_type in ('seller', 'admin')),
-  password_hash text not null
-);
-alter table private.role_access_codes enable row level security;
-revoke all on table private.role_access_codes from public, anon, authenticated;
-
-create table if not exists private.role_access_attempts (
-  user_id uuid not null references auth.users (id) on delete cascade,
-  account_type text not null check (account_type in ('seller', 'admin')),
-  attempts integer not null default 0,
-  window_started_at timestamptz not null default now(),
-  locked_until timestamptz,
-  primary key (user_id, account_type)
-);
-alter table private.role_access_attempts enable row level security;
-revoke all on table private.role_access_attempts from public, anon, authenticated;
-
-create table if not exists private.admin_sessions (
-  session_id text primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  verified_until timestamptz not null
-);
-alter table private.admin_sessions enable row level security;
-revoke all on table private.admin_sessions from public, anon, authenticated;
 
 create table if not exists private.payment_proof_secrets (
   name text primary key,
@@ -289,222 +273,6 @@ $$;
 revoke all on function private.is_order_owner(uuid) from public;
 grant execute on function private.is_order_owner(uuid) to authenticated;
 
-create or replace function private.verify_role_password(
-  p_user_id uuid,
-  p_role text,
-  p_access_password text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_attempts integer;
-  v_window_started_at timestamptz;
-  v_locked_until timestamptz;
-  v_password_hash text;
-begin
-  if p_user_id is null or p_user_id <> auth.uid()
-     or p_role is null or p_role not in ('seller', 'admin') then
-    return false;
-  end if;
-
-  insert into private.role_access_attempts (user_id, account_type)
-  values (p_user_id, p_role)
-  on conflict (user_id, account_type) do nothing;
-
-  select attempts, window_started_at, locked_until
-  into v_attempts, v_window_started_at, v_locked_until
-  from private.role_access_attempts
-  where user_id = p_user_id and account_type = p_role
-  for update;
-
-  if v_locked_until > now() then
-    return false;
-  end if;
-
-  if v_window_started_at < now() - interval '15 minutes' then
-    v_attempts := 0;
-  end if;
-
-  select password_hash into v_password_hash
-  from private.role_access_codes
-  where account_type = p_role;
-
-  if v_password_hash is not null
-     and extensions.crypt(coalesce(p_access_password, ''), v_password_hash) = v_password_hash then
-    update private.role_access_attempts
-    set attempts = 0, window_started_at = now(), locked_until = null
-    where user_id = p_user_id and account_type = p_role;
-    return true;
-  end if;
-
-  v_attempts := v_attempts + 1;
-  update private.role_access_attempts
-  set attempts = v_attempts,
-      window_started_at = case
-        when v_window_started_at < now() - interval '15 minutes' then now()
-        else v_window_started_at
-      end,
-      locked_until = case
-        when v_attempts >= 5 then now() + interval '15 minutes'
-        else null
-      end
-  where user_id = p_user_id and account_type = p_role;
-
-  return false;
-end;
-$$;
-revoke all on function private.verify_role_password(uuid, text, text)
-  from public, anon, authenticated;
-
-create or replace function public.check_role_access_code(
-  p_role text,
-  p_access_password text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is null then
-    raise exception 'Authentication required';
-  end if;
-  return private.verify_role_password(auth.uid(), p_role, p_access_password);
-end;
-$$;
-revoke all on function public.check_role_access_code(text, text)
-  from public, anon, authenticated;
-
-create or replace function public.activate_account_role(
-  p_role text,
-  p_access_password text,
-  p_store_name text default '',
-  p_store_description text default ''
-)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_user_id uuid := auth.uid();
-begin
-  if v_user_id is null then
-    raise exception 'Authentication required';
-  end if;
-  if p_role not in ('seller', 'admin') then
-    raise exception 'Invalid account type';
-  end if;
-  if p_role = 'seller' and nullif(trim(p_store_name), '') is null then
-    raise exception 'A store name is required for seller accounts';
-  end if;
-  if private.current_account_type() is distinct from 'user' then
-    raise exception 'Only user accounts can activate a seller or admin role';
-  end if;
-
-  if not private.verify_role_password(v_user_id, p_role, p_access_password) then
-    raise exception 'Invalid account access password';
-  end if;
-
-  update public.profiles
-  set account_type = p_role,
-      store_name = case when p_role = 'seller' then trim(p_store_name) else store_name end,
-      store_description = case
-        when p_role = 'seller' then coalesce(trim(p_store_description), '')
-        else store_description
-      end,
-      updated_at = now()
-  where id = v_user_id;
-
-  if not found then
-    raise exception 'Account profile was not found';
-  end if;
-end;
-$$;
-revoke all on function public.activate_account_role(text, text, text, text)
-  from public, anon, authenticated;
-
-create or replace function public.verify_admin_access(p_access_password text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_user_id uuid := auth.uid();
-  v_session_id text := auth.jwt() ->> 'session_id';
-begin
-  if v_user_id is null or v_session_id is null
-     or private.current_account_type() is distinct from 'admin' then
-    raise exception 'Admin account required';
-  end if;
-
-  if not private.verify_role_password(v_user_id, 'admin', p_access_password) then
-    raise exception 'Invalid admin access password';
-  end if;
-
-  insert into private.admin_sessions (session_id, user_id, verified_until)
-  values (v_session_id, v_user_id, now() + interval '1 hour')
-  on conflict (session_id) do update
-  set user_id = excluded.user_id,
-      verified_until = excluded.verified_until;
-end;
-$$;
-revoke all on function public.verify_admin_access(text)
-  from public, anon, authenticated;
-
-create or replace function public.register_admin_access(
-  p_user_id uuid,
-  p_session_id text
-)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if p_user_id is null or nullif(trim(p_session_id), '') is null then
-    raise exception 'A valid admin user and session are required';
-  end if;
-  if not exists (
-    select 1
-    from public.profiles
-    where id = p_user_id and account_type = 'admin'
-  ) then
-    raise exception 'Admin account required';
-  end if;
-
-  insert into private.admin_sessions (session_id, user_id, verified_until)
-  values (p_session_id, p_user_id, now() + interval '1 hour')
-  on conflict (session_id) do update
-  set verified_until = excluded.verified_until
-  where private.admin_sessions.user_id = excluded.user_id;
-
-  if not found then
-    raise exception 'Admin session could not be verified';
-  end if;
-end;
-$$;
-revoke all on function public.register_admin_access(uuid, text)
-  from public, anon, authenticated;
-grant execute on function public.register_admin_access(uuid, text)
-  to service_role;
-
-create or replace function public.current_admin_verified()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select private.is_admin_access()
-$$;
-revoke all on function public.current_admin_verified() from public, anon;
-grant execute on function public.current_admin_verified() to authenticated;
-
 create or replace function public.admin_set_account_role(
   p_user_id uuid,
   p_role text,
@@ -518,7 +286,7 @@ set search_path = ''
 as $$
 begin
   if auth.uid() is null or not private.is_admin_access() then
-    raise exception 'Verified admin access required';
+    raise exception 'Admin access required';
   end if;
   if p_role is null or p_role not in ('user', 'seller') then
     raise exception 'Invalid account type';
@@ -571,7 +339,7 @@ declare
   v_application public.seller_applications%rowtype;
 begin
   if auth.uid() is null or not private.is_admin_access() then
-    raise exception 'Verified admin access required';
+    raise exception 'Admin access required';
   end if;
   if p_decision is null or p_decision not in ('approved', 'rejected') then
     raise exception 'Invalid seller application decision';
@@ -622,7 +390,7 @@ set search_path = ''
 as $$
 begin
   if auth.uid() is null or not private.is_admin_access() then
-    raise exception 'Verified admin access required';
+    raise exception 'Admin access required';
   end if;
   if p_user_id is null or p_user_id = auth.uid() or p_suspended is null then
     raise exception 'Invalid account suspension request';
@@ -917,12 +685,12 @@ drop policy if exists "Seller storefronts are public" on public.profiles;
 create policy "Seller storefronts are public"
   on public.profiles for select to anon, authenticated
   using (account_type = 'seller' and not is_suspended);
-drop policy if exists "Verified admins can read all profiles" on public.profiles;
-create policy "Verified admins can read all profiles"
+drop policy if exists "Admins can read all profiles" on public.profiles;
+create policy "Admins can read all profiles"
   on public.profiles for select to authenticated
   using ((select private.is_admin_access()));
-drop policy if exists "Users and verified admins can read seller applications" on public.seller_applications;
-create policy "Users and verified admins can read seller applications"
+drop policy if exists "Users and admins can read seller applications" on public.seller_applications;
+create policy "Users and admins can read seller applications"
   on public.seller_applications for select to authenticated
   using (
     user_id = (select auth.uid())
@@ -952,12 +720,12 @@ drop policy if exists "Products are publicly readable" on public.products;
 create policy "Products are publicly readable"
   on public.products for select to anon, authenticated
   using (true);
-drop policy if exists "Verified admins can read all products" on public.products;
-create policy "Verified admins can read all products"
+drop policy if exists "Admins can read all products" on public.products;
+create policy "Admins can read all products"
   on public.products for select to authenticated
   using ((select private.is_admin_access()));
-drop policy if exists "Sellers and verified admins can create listings" on public.products;
-create policy "Sellers and verified admins can create listings"
+drop policy if exists "Sellers and admins can create listings" on public.products;
+create policy "Sellers and admins can create listings"
   on public.products for insert to authenticated
   with check (
     (seller_id = (select auth.uid())
@@ -989,8 +757,8 @@ create policy "Sellers manage their own listings"
       )
     )
   );
-drop policy if exists "Sellers and verified admins can delete listings" on public.products;
-create policy "Sellers and verified admins can delete listings"
+drop policy if exists "Sellers and admins can delete listings" on public.products;
+create policy "Sellers and admins can delete listings"
   on public.products for delete to authenticated
   using (
     (seller_id = (select auth.uid())
@@ -1003,11 +771,9 @@ create policy "Users manage their own cart"
   on public.cart_items for all to authenticated
   using (
     (select auth.uid()) = user_id
-    and (select private.current_account_type()) in ('user', 'seller', 'admin')
   )
   with check (
     (select auth.uid()) = user_id
-    and (select private.current_account_type()) in ('user', 'seller', 'admin')
   );
 
 drop policy if exists "Users manage their own wishlist" on public.wishlist_items;
@@ -1029,8 +795,8 @@ create policy "Buyers and sellers can create their own orders"
     user_id = (select auth.uid())
     and (select private.current_account_type()) in ('user', 'seller')
   );
-drop policy if exists "Users sellers and verified admins can read relevant orders" on public.orders;
-create policy "Users sellers and verified admins can read relevant orders"
+drop policy if exists "Users sellers and admins can read relevant orders" on public.orders;
+create policy "Users sellers and admins can read relevant orders"
   on public.orders for select to authenticated
   using (
     (
@@ -1047,8 +813,8 @@ create policy "Users sellers and verified admins can read relevant orders"
       )
     )
   );
-drop policy if exists "Users sellers and verified admins can read relevant order items" on public.order_items;
-create policy "Users sellers and verified admins can read relevant order items"
+drop policy if exists "Users sellers and admins can read relevant order items" on public.order_items;
+create policy "Users sellers and admins can read relevant order items"
   on public.order_items for select to authenticated
   using (
     (

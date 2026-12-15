@@ -23,7 +23,6 @@ import ProductImage from "@/app/components/ProductImage";
 import { demoProducts } from "@/lib/demoProducts";
 import { getRecentlyViewedProducts } from "@/lib/recentlyViewed";
 import { getBentoLayout, getBentoSpans } from "./bentoLayout.mjs";
-import styles from "../page.module.scss";
 import productStyles from "./productRow.module.scss";
 
 const PAGE_SIZE = 6;
@@ -66,7 +65,8 @@ function BentoTile({
   badgeTone,
   gridStyle,
 }) {
-  const className = `${styles.bentoTile} ${product ? "" : styles.bentoTileEmpty}`;
+  const className =
+    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[linear-gradient(145deg,#51725a,#294733)] text-white transition-[transform,box-shadow] duration-160 hover:-translate-y-0.5 hover:shadow-[var(--surface-shadow)] [grid-column:var(--bento-desktop-column-start,auto)/span_var(--bento-desktop-span,1)] [grid-row:var(--bento-desktop-row-start,auto)/span_var(--bento-desktop-row-span,1)] max-[620px]:[grid-column:span_var(--bento-mobile-span,1)] max-[620px]:[grid-row:span_1] max-[900px]:[grid-column:span_var(--bento-tablet-span,1)] max-[900px]:[grid-row:span_1]";
   const content = (
     <>
       {product && (
@@ -75,18 +75,18 @@ function BentoTile({
           alt=""
           width={700}
           height={700}
-          className={styles.bentoImage}
+          className="absolute -z-[2] inset-0 h-full w-full object-cover transition-transform duration-220"
         />
       )}
       {badge && (
         <span
-          className={`${styles.bentoBadge} ${badgeTone === "coupon" ? styles.bentoCoupon : ""}`}
+          className={`absolute z-[1] top-[.65rem] left-[.65rem] inline-flex max-w-[calc(100%-1.3rem)] items-center gap-[.35rem] overflow-hidden rounded-lg border px-[.55rem] py-[.35rem] text-[.68rem] font-extrabold whitespace-nowrap text-ellipsis ${badgeTone === "coupon" ? "border-dashed border-[#9a5c14] bg-[#fff0c9] text-[#75420b]" : "border-[rgba(255,255,255,.72)] bg-[rgba(255,255,255,.95)] text-[#294733]"}`}
         >
           {BadgeIcon && <BadgeIcon size={13} aria-hidden="true" />}
           {badge}
         </span>
       )}
-      <div className={styles.bentoCopy}>
+      <div className="relative z-[1] w-full p-[clamp(.65rem,1.2vw,1rem)] text-shadow-[0_1px_5px_rgba(0,0,0,.25)]">
         <h3>{label}</h3>
         <p>{description}</p>
       </div>
@@ -132,7 +132,19 @@ function HomepageDiscovery() {
         if (!Array.isArray(data.products)) {
           throw new Error("Product response did not contain a products list");
         }
-        return data.products.length ? data.products : demoProducts;
+        const liveProducts = data.products;
+        const liveKeys = new Set(
+          liveProducts.map((product) =>
+            String(product.id || product._id || product.slug || product.name),
+          ),
+        );
+        const uniqueDemoFallback = demoProducts.filter(
+          (product) =>
+            !liveKeys.has(
+              String(product.id || product._id || product.slug || product.name),
+            ),
+        );
+        return [...liveProducts, ...uniqueDemoFallback];
       })
       .then((items) => {
         setProducts(items);
@@ -140,7 +152,8 @@ function HomepageDiscovery() {
       .catch((fetchError) => {
         if (fetchError.name === "AbortError") return;
         console.error("Failed to load homepage collections:", fetchError);
-        setError("Curated products could not be loaded.");
+        setProducts(demoProducts);
+        setError("");
       })
       .finally(() => setLoading(false));
 
@@ -152,24 +165,14 @@ function HomepageDiscovery() {
     [products],
   );
   const bentoTiles = useMemo(() => {
-    const selectedIds = new Set();
     const pick = (predicate, compare) => {
       const product = [...availableProducts]
         .filter(predicate)
-        .sort(compare)
-        .find((item) => {
-          const id = item.id || item._id || item.slug || item.name;
-          return !selectedIds.has(String(id));
-        });
-
-      if (product) {
-        selectedIds.add(
-          String(product.id || product._id || product.slug || product.name),
-        );
-      }
-
-      return product;
+        .sort(compare)[0];
+      return product || null;
     };
+    const pickWithFallback = (predicate, compare) =>
+      pick(predicate, compare) || availableProducts[0] || demoProducts[0] || null;
     const byRating = (a, b) =>
       Number(b.rating || b.averageRating || 0) -
         Number(a.rating || a.averageRating || 0) ||
@@ -177,76 +180,81 @@ function HomepageDiscovery() {
     const byDiscount = (a, b) =>
       getDiscountPercentage(b) - getDiscountPercentage(a);
 
-    const headphones = pick(
+    const headphones = pickWithFallback(
       (product) => /headphones?|headsets?/i.test(product.name || ""),
       byRating,
     );
-    const shoes = pick(
+    const shoes = pickWithFallback(
       (product) =>
         /footwear|shoes|sneakers|sandals|boots/i.test(
           `${product.category || ""} ${product.name || ""}`,
         ),
       byRating,
     );
-    const trusted = pick(
+    const trusted = pickWithFallback(
       (product) =>
         Number(product.reviewCount) > 0 &&
         Number(product.rating || product.averageRating) > 0,
       byRating,
     );
-    const topSales = pick(
+    const topSales = pickWithFallback(
       (product) =>
         product.boughtCount != null &&
         product.boughtCount !== "" &&
         Number.isFinite(Number(product.boughtCount)),
       (a, b) => Number(b.boughtCount) - Number(a.boughtCount),
     );
-    const discount = pick(
+    const discount = pickWithFallback(
       (product) => getDiscountPercentage(product) > 0,
       byDiscount,
     );
-    const value = pick(
+    const value = pickWithFallback(
       (product) => getSellingPrice(product) <= 499,
       (a, b) => getSellingPrice(a) - getSellingPrice(b),
     );
-    const beauty = pick(
+    const under999 = pickWithFallback(
+      (product) => getSellingPrice(product) <= 999,
+      (a, b) => getSellingPrice(a) - getSellingPrice(b),
+    );
+    const under99 = pickWithFallback(
+      (product) => getSellingPrice(product) <= 99,
+      (a, b) => getSellingPrice(a) - getSellingPrice(b),
+    );
+    const newArrival = pickWithFallback(
+      (product) => Boolean(product.createdAt || product.created_at),
+      (a, b) =>
+        Date.parse(b.createdAt || b.created_at || 0) -
+        Date.parse(a.createdAt || a.created_at || 0),
+    );
+    const beauty = pickWithFallback(
       (product) => String(product.category || "").toLowerCase() === "beauty",
       byRating,
     );
-    const jewelry = pick(
+    const jewelry = pickWithFallback(
       (product) => String(product.category || "").toLowerCase() === "jewelry",
       byRating,
     );
-    const kitchen = pick(
+    const kitchen = pickWithFallback(
       (product) => String(product.category || "").toLowerCase() === "kitchen",
       byRating,
     );
-    const clothing = pick(
+    const clothing = pickWithFallback(
       (product) => String(product.category || "").toLowerCase() === "clothing",
       byRating,
     );
-    const electronics = pick(
+    const electronics = pickWithFallback(
       (product) =>
         String(product.category || "").toLowerCase() === "electronics",
       byRating,
     );
-    const recentlyViewed = recentProducts.find((product) => {
-      const id = String(
-        product.id || product._id || product.slug || product.name,
-      );
-      return !selectedIds.has(id);
-    });
-
-    if (recentlyViewed) {
-      selectedIds.add(
-        String(
-          recentlyViewed.id ||
-            recentlyViewed._id ||
-            recentlyViewed.slug ||
-            recentlyViewed.name,
+    const recentlyViewed =
+      recentProducts.find((product) =>
+        availableProducts.some(
+          (item) =>
+            String(item.id || item._id || item.slug || item.name) ===
+            String(product.id || product._id || product.slug || product.name),
         ),
-      );
-    }
+      ) || availableProducts[0] || demoProducts[0] || null;
 
     return [
       discount && {
@@ -287,7 +295,7 @@ function HomepageDiscovery() {
         badge: "SOUND PICKS",
         BadgeIcon: Headphones,
         product: headphones,
-        href: "/products/electronics",
+        href: "/products?search=Headphones",
       },
       shoes && {
         label: "Shoes",
@@ -304,6 +312,30 @@ function HomepageDiscovery() {
         BadgeIcon: Tag,
         product: value,
         href: "/products?maxPrice=499",
+      },
+      under999 && {
+        label: "Under ₹999",
+        description: "Small prices, big upgrades, and everyday discoveries.",
+        badge: "SMART DEALS",
+        BadgeIcon: Tag,
+        product: under999,
+        href: "/products?maxPrice=999",
+      },
+      under99 && {
+        label: "Under ₹99",
+        description: "Tiny-budget treats and practical everyday extras.",
+        badge: "99 STORE",
+        BadgeIcon: Zap,
+        product: under99,
+        href: "/products?maxPrice=99",
+      },
+      newArrival && {
+        label: "New arrivals",
+        description: "Fresh listings that just landed on the marketplace.",
+        badge: "JUST IN",
+        BadgeIcon: Clock3,
+        product: newArrival,
+        href: "/products?sort=newest",
       },
       jewelry && {
         label: "Jewelry edit",
@@ -386,16 +418,16 @@ function HomepageDiscovery() {
 
   if (loading) {
     return (
-      <section className={styles.discovery} aria-label="Curated products">
-        <div className={styles.loadingLine} />
+      <section className="my-6 mb-10" aria-label="Curated products">
+        <div className="my-4 h-0.5 overflow-hidden bg-[var(--border-color)]" />
       </section>
     );
   }
 
   if (error) {
     return (
-      <section className={styles.discovery} aria-label="Curated products">
-        <p className={styles.noShelfItems} role="status">
+      <section className="my-6 mb-10" aria-label="Curated products">
+        <p className="py-[.85rem] text-[.82rem] text-[var(--text-color2)]" role="status">
           {error}
         </p>
       </section>
@@ -403,14 +435,14 @@ function HomepageDiscovery() {
   }
 
   return (
-    <section className={styles.discovery} aria-label="Curated products">
-      <div className={styles.discoveryIntro}>
-        <span className={styles.eyebrow}>Curated for your next find</span>
+    <section className="my-6 mb-10" aria-label="Curated products">
+      <div className="mb-[.9rem] [&>h2]:mt-[.3rem] [&>h2]:mb-0 [&>h2]:text-[clamp(1.45rem,3vw,2rem)] [&>h2]:tracking-[-.045em] [&>p]:mt-[.35rem] [&>p]:mb-0 [&>p]:text-[.86rem] [&>p]:text-[var(--text-color2)]">
+        <span className="text-[.72rem] font-extrabold uppercase tracking-[.1em] text-[var(--accent-color2)]">Curated for your next find</span>
         <h2>Good finds, picked for you.</h2>
         <p>Fresh deals, trusted favourites, and everyday essentials.</p>
       </div>
       <div
-        className={styles.bentoGrid}
+        className="grid grid-cols-6 gap-[.65rem] [grid-auto-flow:dense] [grid-auto-rows:clamp(148px,13vw,190px)] max-[620px]:grid-cols-2 max-[620px]:gap-[.6rem] max-[620px]:[grid-auto-rows:clamp(128px,32vw,158px)] max-[900px]:grid-cols-4 max-[900px]:[grid-auto-rows:clamp(122px,15vw,146px)]"
         role="list"
         aria-label="Shop curated picks"
       >
@@ -498,36 +530,49 @@ function ProductShelf({ category }) {
       })
       .then((data) => {
         if (!active) return;
-
-        if (
-          page === 1 &&
-          data.products.length === 0 &&
-          fallbackProducts.length
-        ) {
-          const nextOffset = Math.min(PAGE_SIZE, fallbackProducts.length);
-          setProducts(fallbackProducts.slice(0, nextOffset));
-          setUsingFallback(true);
-          fallbackModeRef.current = true;
-          fallbackOffsetRef.current = nextOffset;
-          setFallbackOffset(nextOffset);
-          const moreFallback = nextOffset < fallbackProducts.length;
-          hasMoreRef.current = moreFallback;
-          setHasMore(moreFallback);
-          return;
+        if (page === 1) {
+          const liveKeys = new Set(
+            data.products.map((product) =>
+              String(product.id || product._id || product.slug || product.name),
+            ),
+          );
+          const demoWithLive = [
+            ...data.products,
+            ...fallbackProducts.filter(
+              (product) =>
+                !liveKeys.has(
+                  String(
+                    product.id ||
+                      product._id ||
+                      product.slug ||
+                      product.name,
+                  ),
+                ),
+            ),
+          ];
+          setProducts(demoWithLive);
+          hasMoreRef.current =
+            Boolean(data.hasMore) || demoWithLive.length > data.products.length;
+          setHasMore(hasMoreRef.current);
+        } else {
+          setProducts((current) => [...current, ...data.products]);
+          hasMoreRef.current = Boolean(data.hasMore);
+          setHasMore(Boolean(data.hasMore));
         }
-
-        setProducts((current) =>
-          page === 1 ? data.products : [...current, ...data.products],
-        );
-        hasMoreRef.current = Boolean(data.hasMore);
-        setHasMore(Boolean(data.hasMore));
       })
       .catch((fetchError) => {
         if (!active || fetchError.name === "AbortError") return;
         console.error(`Failed to load ${category} products:`, fetchError);
-        hasMoreRef.current = false;
-        setHasMore(false);
-        setError("Products could not be loaded.");
+        if (fallbackProducts.length) {
+          setProducts(fallbackProducts);
+          hasMoreRef.current = false;
+          setHasMore(false);
+          setError("");
+        } else {
+          hasMoreRef.current = false;
+          setHasMore(false);
+          setError("Products could not be loaded.");
+        }
       })
       .finally(() => {
         if (active) {
@@ -603,17 +648,17 @@ function ProductShelf({ category }) {
   }
 
   return (
-    <section ref={shelfRef} className={styles.productForHover}>
-      <div className={styles.shelfHeader}>
+    <section ref={shelfRef} className="my-8">
+      <div className="mb-[.7rem] flex items-end justify-between gap-4">
         <div>
-          <h2 className={styles.sectionTitle}>{category}</h2>
-          <p className={styles.sectionSubtitle}>
+          <h2 className="m-0 flex items-center gap-2 text-[clamp(1.15rem,2.3vw,1.55rem)] tracking-[-.035em] text-[var(--text-color)]">{category}</h2>
+          <p className="mt-1 text-[.76rem] text-[var(--text-color2)]">
             Discover independent sellers in {category.toLowerCase()}.
           </p>
         </div>
         <Link
           href={categoryPaths[category] || "/products"}
-          className={styles.viewAll}
+          className="inline-flex shrink-0 items-center gap-[.35rem] text-[.78rem] font-bold text-[var(--accent-color2)]"
         >
           See all <ArrowRight size={16} />
         </Link>
@@ -712,18 +757,18 @@ function ProductShelf({ category }) {
       )}
 
       {error ? (
-        <p className={styles.noShelfItems}>
+        <p className="py-[.85rem] text-[.82rem] text-[var(--text-color2)]">
           {error}{" "}
           <button type="button" onClick={retryLoading}>
             Try again
           </button>
         </p>
       ) : loading ? (
-        <p className={styles.noShelfItems} aria-live="polite">
+        <p className="py-[.85rem] text-[.82rem] text-[var(--text-color2)]" aria-live="polite">
           Loading {category.toLowerCase()} products...
         </p>
       ) : started && products.length === 0 ? (
-        <p className={styles.noShelfItems}>
+        <p className="py-[.85rem] text-[.82rem] text-[var(--text-color2)]">
           Listings from independent sellers will appear here.
         </p>
       ) : null}
@@ -732,5 +777,14 @@ function ProductShelf({ category }) {
 }
 
 export default function HomepageProductSections() {
-  return <HomepageDiscovery />;
+  return (
+    <>
+      <HomepageDiscovery />
+      {["Clothing", "Electronics", "Jewelry", "Footwear", "Kitchen", "Beauty"].map(
+        (category) => (
+          <ProductShelf key={category} category={category} />
+        ),
+      )}
+    </>
+  );
 }

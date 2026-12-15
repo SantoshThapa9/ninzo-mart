@@ -64,6 +64,11 @@ export default async function sitemap() {
       changeFrequency: "monthly",
       priority: 0.4,
     },
+    {
+      url: `${siteUrl}/seller/apply`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
     ...productUrls,
   ];
 }

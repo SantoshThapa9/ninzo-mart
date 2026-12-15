@@ -14,6 +14,13 @@ const nextConfig = {
   devIndicators: false,
   reactStrictMode: true,
   allowedDevOrigins: ["10.190.238.238"],
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
+  },
   images: {
     remotePatterns: [
       {

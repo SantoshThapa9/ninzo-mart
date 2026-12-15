@@ -106,7 +106,8 @@ export async function POST(request) {
       databaseProductId = await ensureDemoProductInDatabase(demoProduct);
     }
 
-    const { data: existingItem, error: existingError } = await supabase
+    const writeClient = createAdminClient();
+    const { data: existingItem, error: existingError } = await writeClient
       .from("cart_items")
       .select("quantity")
       .eq("user_id", user.id)
@@ -114,7 +115,7 @@ export async function POST(request) {
       .maybeSingle();
     if (existingError) throw existingError;
 
-    const { error } = await supabase
+    const { error } = await writeClient
       .from("cart_items")
       .upsert(
         {
@@ -169,7 +170,8 @@ export async function PUT(request) {
       databaseProductId = await ensureDemoProductInDatabase(demoProduct);
     }
 
-    const { error } = await supabase
+    const writeClient = createAdminClient();
+    const { error } = await writeClient
       .from("cart_items")
       .upsert(
         {

@@ -57,8 +57,7 @@ export default function LoginPage() {
   const requestedCallbackUrl = searchParams.get("callbackUrl") || HOME_PATH;
   const callbackUrl = getSafeCallbackUrl(requestedCallbackUrl);
   const { refreshProfile } = useSupabaseAuth();
-  const isAdminAccess = searchParams.get("accountType") === "admin";
-  const isSignup = !isAdminAccess && searchParams.get("mode") === "signup";
+  const isSignup = searchParams.get("mode") === "signup";
   const callbackError =
     searchParams.get("error") === "suspended"
       ? "This account is suspended. Contact support if you believe this is a mistake."
@@ -78,9 +77,8 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    accessPassword: "",
   });
-  const googleSignInDisabled = isLoading || isAdminAccess;
+  const googleSignInDisabled = isLoading;
 
   const handleChange = (e) => {
     const { id, value } = e.target;
@@ -95,21 +93,8 @@ export default function LoginPage() {
     }
   };
 
-  const verifyAdminAccess = async () => {
-    const response = await fetch("/api/account/verify-admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessPassword: formData.accessPassword }),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Failed to verify admin access");
-    }
-  };
-
   const getDestination = () => {
     if (callbackUrl !== HOME_PATH) return callbackUrl;
-    if (isAdminAccess) return "/admin";
     return HOME_PATH;
   };
 
@@ -208,10 +193,6 @@ export default function LoginPage() {
         if (!formData.email || !formData.password) {
           throw new Error("Email and password are required");
         }
-        if (isAdminAccess && !formData.accessPassword) {
-          throw new Error("The admin access code is required");
-        }
-
         const supabase = createClient();
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email: formData.email.trim(),
@@ -229,13 +210,6 @@ export default function LoginPage() {
         if (profile.is_suspended) {
           await supabase.auth.signOut();
           throw new Error("This account is suspended. Contact support for assistance.");
-        }
-        if (isAdminAccess && profile.account_type !== "admin") {
-          await supabase.auth.signOut();
-          throw new Error("This account does not have admin access.");
-        }
-        if (isAdminAccess) {
-          await verifyAdminAccess();
         }
         await refreshProfile();
 
@@ -275,7 +249,6 @@ export default function LoginPage() {
     setFormData({
       email: "",
       password: "",
-      accessPassword: "",
     });
     setError("");
     setConfirmationMessage("");
@@ -321,15 +294,11 @@ export default function LoginPage() {
                 : "Welcome Back"}
           </h1>
           <p className={styles.description}>
-            {isAdminAccess
-              ? "Sign in with your admin account and enter the admin access code"
-              : mode === "signup"
-                ? "Create your customer account with email or Google"
-                : mode === "forgot-password"
-                  ? "Enter your email and we’ll send a link to reset your password."
-                  : mode === "login"
-                ? "Sign in with email or Google to continue"
-                : ""}
+            {mode === "signup"
+              ? "Create your customer account with email or Google"
+              : mode === "forgot-password"
+                ? "Enter your email and we’ll send a link to reset your password."
+                : "Sign in with email or Google to continue"}
           </p>
         </header>
 
@@ -391,24 +360,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          {isAdminAccess && (
-            <div className={styles.formGroup}>
-              <label htmlFor="accessPassword" className={styles.label}>
-                Admin access code
-              </label>
-              <Lock className={styles.icon} size={16} />
-              <input
-                type="password"
-                id="accessPassword"
-                value={formData.accessPassword}
-                onChange={handleChange}
-                className={clsx(styles.input, styles.inputWithIcon)}
-                autoComplete="off"
-                required
-              />
-            </div>
-          )}
-
           <button type="submit" disabled={isLoading} className={styles.button}>
             {isLoading
               ? mode === "forgot-password"
@@ -420,7 +371,7 @@ export default function LoginPage() {
                   ? "Send reset link"
                   : "Sign In"}
           </button>
-          {mode === "login" && !isAdminAccess && (
+          {mode === "login" && (
             <p className={styles.footerText}>
               <button
                 className={styles.footerLink}
@@ -437,7 +388,7 @@ export default function LoginPage() {
           )}
         </form>
 
-        {!isAdminAccess && mode !== "forgot-password" && (
+        {mode !== "forgot-password" && (
           <>
             <div className={styles.divider}>OR</div>
             <div className={styles.altAuth}>
@@ -471,7 +422,7 @@ export default function LoginPage() {
           </>
         )}
 
-        {!isAdminAccess && mode === "forgot-password" && (
+        {mode === "forgot-password" && (
           <div className={styles.footer}>
             <p>
               Remembered it?{" "}
@@ -486,7 +437,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        {!isAdminAccess && mode !== "forgot-password" && (
+        {mode !== "forgot-password" && (
           <div className={styles.footer}>
             <p>
               {mode === "login"

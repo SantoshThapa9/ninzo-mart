@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getVerifiedAdmin } from "@/lib/supabase/adminAccess";
+import { getAdmin } from "@/lib/supabase/adminAccess";
 
 export async function GET() {
   try {
     const supabase = await createClient();
-    const admin = await getVerifiedAdmin(supabase);
+    const admin = await getAdmin(supabase);
     if (!admin) {
-      return NextResponse.json({ error: "Verified admin access required" }, { status: 403 });
+      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
 
     const { data, error } = await supabase
@@ -42,9 +42,9 @@ export async function PATCH(request) {
       }
 
       const supabase = await createClient();
-      const admin = await getVerifiedAdmin(supabase);
+      const admin = await getAdmin(supabase);
       if (!admin) {
-        return NextResponse.json({ error: "Verified admin access required" }, { status: 403 });
+        return NextResponse.json({ error: "Admin access required" }, { status: 403 });
       }
 
       const adminClient = createAdminClient();
@@ -80,9 +80,9 @@ export async function PATCH(request) {
     }
 
     const supabase = await createClient();
-    const admin = await getVerifiedAdmin(supabase);
+    const admin = await getAdmin(supabase);
     if (!admin) {
-      return NextResponse.json({ error: "Verified admin access required" }, { status: 403 });
+      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
 
     const adminClient = createAdminClient();

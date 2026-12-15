@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeProduct, productColumns } from "@/lib/products";
 import { demoProducts } from "@/lib/demoProducts";
+import { getDemoProductUuid } from "@/lib/demoCatalogDatabase";
 
 const isUuid = (value) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -87,18 +89,50 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: "Seller account required" }, { status: 403 });
     }
 
-    let deleteQuery = supabase
-      .from("products")
-      .delete()
-      .eq("id", id);
-    if (profile.account_type === "seller") {
-      deleteQuery = deleteQuery.eq("seller_id", user.id);
+    const demoProduct = demoProducts.find(
+      (product) =>
+        getDemoProductUuid(product.id) === id ||
+        getDemoProductUuid(product._id) === id,
+    );
+
+    if (demoProduct && profile.account_type === "admin") {
+      const adminClient = createAdminClient();
+      const { error } = await adminClient
+        .from("products")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+
+      return NextResponse.json({
+        message: "Product deleted successfully",
+        demoProduct: true,
+      });
+    }
+
+    let deleteQuery;
+    if (profile.account_type === "admin") {
+      deleteQuery = createAdminClient()
+        .from("products")
+        .delete()
+        .eq("id", id);
+    } else {
+      deleteQuery = supabase
+        .from("products")
+        .delete()
+        .eq("id", id)
+        .eq("seller_id", user.id);
     }
 
     const { data: deletedProduct, error } = await deleteQuery
       .select("id")
       .maybeSingle();
     if (error) throw error;
+    if (!deletedProduct && profile.account_type === "admin") {
+      return NextResponse.json({
+        message: "Product deleted successfully",
+        alreadyRemoved: true,
+      });
+    }
     if (!deletedProduct) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }

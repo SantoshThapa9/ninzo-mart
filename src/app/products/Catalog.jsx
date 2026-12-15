@@ -179,10 +179,11 @@ export default function ProductsCatalog({
   initialMinimumRating = "",
   initialPriceRange = "Any price",
   initialSortOrder,
+  initialSearch = "",
 }) {
   const [products, setProducts] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(initialSearch);
   const [priceRange, setPriceRange] = useState(initialPriceRange);
   const defaultSortOrder = initialCategory === "All" ? "newest" : "default";
   const [sortOrder, setSortOrder] = useState(
@@ -323,6 +324,7 @@ export default function ProductsCatalog({
 
   const clearAllFilters = () => {
     setSearchTerm("");
+    setDebouncedSearchTerm("");
     setSortOrder(defaultSortOrder);
     setPriceRange("Any price");
     setMinimumRating("");

@@ -1,6 +1,6 @@
 import "server-only";
 
-export async function getVerifiedAdmin(supabase) {
+export async function getAdmin(supabase) {
   const {
     data: { user },
     error: authError,

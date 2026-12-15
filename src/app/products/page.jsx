@@ -10,8 +10,21 @@ const categoryRoutes = {
   beauty: "/products/beauty",
 };
 
+export const metadata = {
+  title: "Shop All Products",
+  description:
+    "Search and shop clothing, electronics, jewelry, footwear, kitchenware, beauty products and more.",
+  alternates: {
+    canonical: "/products",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
 export default async function ProductsIndexPage({ searchParams }) {
-  const { category, maxPrice, minRating, sort } = searchParams
+  const { category, maxPrice, minRating, sort, search } = searchParams
     ? await searchParams
     : {};
   const requestedCategory = Array.isArray(category) ? category[0] : category;
@@ -28,6 +41,7 @@ export default async function ProductsIndexPage({ searchParams }) {
     ? minRating[0]
     : minRating;
   const requestedSort = Array.isArray(sort) ? sort[0] : sort;
+  const requestedSearch = Array.isArray(search) ? search[0] : search;
   const priceRangesByMaximum = {
     99: "Under ₹99",
     499: "Under ₹499",
@@ -41,6 +55,8 @@ export default async function ProductsIndexPage({ searchParams }) {
     : "";
   const initialSortOrder =
     requestedSort === "topSales" ? requestedSort : "newest";
+  const initialSearch =
+    typeof requestedSearch === "string" ? requestedSearch.trim().slice(0, 100) : "";
 
   return (
     <ProductsCatalog
@@ -48,6 +64,7 @@ export default async function ProductsIndexPage({ searchParams }) {
       initialMinimumRating={initialMinimumRating}
       initialPriceRange={initialPriceRange}
       initialSortOrder={initialSortOrder}
+      initialSearch={initialSearch}
     />
   );
 }

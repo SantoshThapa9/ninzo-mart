@@ -15,7 +15,6 @@ const AuthContext = createContext({
   user: null,
   accountType: null,
   accountSuspended: false,
-  adminVerified: false,
   status: "loading",
   refreshProfile: async () => {},
   signOut: async () => {},
@@ -25,7 +24,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accountType, setAccountType] = useState(null);
   const [accountSuspended, setAccountSuspended] = useState(false);
-  const [adminVerified, setAdminVerified] = useState(false);
   const [status, setStatus] = useState("loading");
   const profileRequestId = useRef(0);
 
@@ -69,7 +67,6 @@ export function AuthProvider({ children }) {
       if (requestId === profileRequestId.current) {
         setAccountType(null);
         setAccountSuspended(false);
-        setAdminVerified(false);
       }
       return;
     }
@@ -85,16 +82,13 @@ export function AuthProvider({ children }) {
     if (profile?.is_suspended) {
       setAccountType(null);
       setAccountSuspended(true);
-      setAdminVerified(false);
     } else if (profile?.account_type === "admin") {
       setAccountSuspended(false);
       if (requestId !== profileRequestId.current) return;
       setAccountType(profile.account_type);
-      setAdminVerified(true);
     } else {
       setAccountSuspended(false);
       setAccountType(profile?.account_type || null);
-      setAdminVerified(false);
     }
   }, []);
 
@@ -103,7 +97,6 @@ export function AuthProvider({ children }) {
       profileRequestId.current += 1;
       setAccountType(null);
       setAccountSuspended(false);
-      setAdminVerified(false);
       return;
     }
 
@@ -166,7 +159,6 @@ export function AuthProvider({ children }) {
       user,
       accountType,
       accountSuspended,
-      adminVerified,
       status,
       refreshProfile,
       signOut: async () => {
@@ -174,7 +166,7 @@ export function AuthProvider({ children }) {
         if (error) throw error;
       },
     }),
-    [user, accountType, accountSuspended, adminVerified, status, refreshProfile],
+    [user, accountType, accountSuspended, status, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
